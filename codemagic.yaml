@@ -496,14 +496,21 @@ workflows:
           fi
       - name: Gradle'a imzalama ve hedef API ayarlarını ekle
         script: |
-          # versionCode'u $BUILD_NUMBER'a değil, sabit bir başlangıç tarihinden (2023-11-14)
-          # bu yana geçen saniyeye göre üretiyoruz. Ham epoch saniyesi (örn. 1.79 milyar)
-          # kullanmak Google'ın uyardığı gibi gereksiz büyük sayılara ve yıllar içinde
-          # versionCode tavanına (2.147.483.647) çarpmaya yol açar; bu offset ile sayı hem
-          # küçük/makul kalır hem de yaklaşık 60+ yıl boyunca tavana çarpmaz, ve Codemagic'in
-          # kendi build sayacı ne yaparsa yapsın HER ZAMAN öncekinden büyük olur — "sürüm kodu
-          # daha önce kullanıldı" hatası bir daha asla çıkmaz.
-          VERSION_CODE=$(( $(date -u +%s) - 1700000000 ))
+          # ÖNEMLİ GEÇMİŞ: Burada bir ara versionCode'u (2023-11-14'ten bu yana geçen
+          # saniye) gibi bir offset ile küçültmüştük — amaç Google'ın "versionCode'un
+          # int32 tavanına (2.147.483.647) yıllar içinde çarpması" uyarısını
+          # geciktirmekti. AMA bu, Play Console'da ŞU hatayı doğurdu: "Bu sürüm, mevcut
+          # kullanıcıların yeni eklenen uygulama paketlerine geçmelerine izin
+          # vermediği için kullanıma sunulamaz" — çünkü daha önce ham epoch saniyesiyle
+          # (örn. 1.794.477.689) gerçek bir sürüm zaten yayınlanmıştı/yüklenmişti, offset'li
+          # küçük sayı (örn. 96.755.868) ondan KÜÇÜK kaldığı için Play bunu geriye doğru
+          # bir sürüm sayıyor ve reddediyor. Android'de versionCode'un asla geriye
+          # gitmemesi (her zaman öncekinden büyük olması) offset'ten çok daha kritik bir
+          # kural olduğu için offset'i tamamen kaldırıp ham epoch saniyesine geri
+          # dönüyoruz — bu, şu ana kadar yüklenmiş HER sürümden kesin olarak daha büyük
+          # olur (zaman hep ileri aktığı için) ve 2038 yılına kadar (int32 tavanı) güvenle
+          # çalışır. O tarih yaklaşınca yeniden ele alınır.
+          VERSION_CODE=$(date -u +%s)
           echo "Hesaplanan versionCode: $VERSION_CODE"
           cat >> android/app/build.gradle << EOF
 
