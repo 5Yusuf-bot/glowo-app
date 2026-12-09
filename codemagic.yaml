@@ -39,6 +39,51 @@ workflows:
         script: |
           npx cap add ios || true
           npx cap sync ios
+      - name: iOS minimum sürüm hedefini yükselt
+        script: |
+          # ios/ klasörü her build'de "npx cap add ios" ile SIFIRDAN üretiliyor
+          # (repoda kalıcı durmuyor), bu yüzden Podfile'ın varsayılan minimum
+          # iOS sürümünü (genelde 13.0) her build'de burada yükseltiyoruz.
+          # Yeni Xcode sürümleri eski bir deployment target'ı (13.0 gibi)
+          # artık hiç desteklemiyor ("range of supported deployment target
+          # versions is 15.0 to ...") ve arşivleme bu yüzden "ARCHIVE FAILED"
+          # ile patlıyor — hem Podfile'ın kendi platform satırını hem de
+          # (bazı pod'lar kendi podspec'lerinde daha düşük bir değer
+          # tanımlayabildiği için) TÜM pod target'larının derleme ayarlarını
+          # bir post_install kancasıyla zorla 15.0'a çekiyoruz.
+          PODFILE="ios/App/Podfile"
+          if [ -f "$PODFILE" ]; then
+            sed -i.bak "s/platform :ios, '.*'/platform :ios, '15.0'/" "$PODFILE"
+            if ! grep -q "IPHONEOS_DEPLOYMENT_TARGET" "$PODFILE"; then
+              {
+                echo ""
+                echo "post_install do |installer|"
+                echo "  installer.pods_project.targets.each do |target|"
+                echo "    target.build_configurations.each do |config|"
+                echo "      current = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']"
+                echo "      if current.nil? || current.to_f < 15.0"
+                echo "        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'"
+                echo "      end"
+                echo "    end"
+                echo "  end"
+                echo "end"
+              } >> "$PODFILE"
+            fi
+            echo "--- Podfile ---"
+            cat "$PODFILE"
+          else
+            echo "HATA: Podfile bulunamadı: $PODFILE"
+            exit 1
+          fi
+          # Ana App.xcodeproj'un kendi IPHONEOS_DEPLOYMENT_TARGET ayarı da
+          # (Pods'tan bağımsız olarak) aynı şekilde eski kalmış olabiliyor.
+          PBXPROJ="ios/App/App.xcodeproj/project.pbxproj"
+          if [ -f "$PBXPROJ" ]; then
+            sed -i.bak "s/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g" "$PBXPROJ"
+          else
+            echo "HATA: project.pbxproj bulunamadı: $PBXPROJ"
+            exit 1
+          fi
       - name: Kamera/Mikrofon izinlerini Info.plist'e ekle
         script: |
           # android/ios klasörleri her build'de npx cap add ile SIFIRDAN
@@ -124,6 +169,51 @@ workflows:
         script: |
           npx cap add ios || true
           npx cap sync ios
+      - name: iOS minimum sürüm hedefini yükselt
+        script: |
+          # ios/ klasörü her build'de "npx cap add ios" ile SIFIRDAN üretiliyor
+          # (repoda kalıcı durmuyor), bu yüzden Podfile'ın varsayılan minimum
+          # iOS sürümünü (genelde 13.0) her build'de burada yükseltiyoruz.
+          # Yeni Xcode sürümleri eski bir deployment target'ı (13.0 gibi)
+          # artık hiç desteklemiyor ("range of supported deployment target
+          # versions is 15.0 to ...") ve arşivleme bu yüzden "ARCHIVE FAILED"
+          # ile patlıyor — hem Podfile'ın kendi platform satırını hem de
+          # (bazı pod'lar kendi podspec'lerinde daha düşük bir değer
+          # tanımlayabildiği için) TÜM pod target'larının derleme ayarlarını
+          # bir post_install kancasıyla zorla 15.0'a çekiyoruz.
+          PODFILE="ios/App/Podfile"
+          if [ -f "$PODFILE" ]; then
+            sed -i.bak "s/platform :ios, '.*'/platform :ios, '15.0'/" "$PODFILE"
+            if ! grep -q "IPHONEOS_DEPLOYMENT_TARGET" "$PODFILE"; then
+              {
+                echo ""
+                echo "post_install do |installer|"
+                echo "  installer.pods_project.targets.each do |target|"
+                echo "    target.build_configurations.each do |config|"
+                echo "      current = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']"
+                echo "      if current.nil? || current.to_f < 15.0"
+                echo "        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'"
+                echo "      end"
+                echo "    end"
+                echo "  end"
+                echo "end"
+              } >> "$PODFILE"
+            fi
+            echo "--- Podfile ---"
+            cat "$PODFILE"
+          else
+            echo "HATA: Podfile bulunamadı: $PODFILE"
+            exit 1
+          fi
+          # Ana App.xcodeproj'un kendi IPHONEOS_DEPLOYMENT_TARGET ayarı da
+          # (Pods'tan bağımsız olarak) aynı şekilde eski kalmış olabiliyor.
+          PBXPROJ="ios/App/App.xcodeproj/project.pbxproj"
+          if [ -f "$PBXPROJ" ]; then
+            sed -i.bak "s/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g" "$PBXPROJ"
+          else
+            echo "HATA: project.pbxproj bulunamadı: $PBXPROJ"
+            exit 1
+          fi
       - name: Kamera/Mikrofon izinlerini Info.plist'e ekle
         script: |
           PLIST="ios/App/App/Info.plist"
