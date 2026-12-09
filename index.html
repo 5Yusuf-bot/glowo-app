@@ -4,6 +4,23 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <link rel="manifest" href="manifest.json">
+<script>
+/* Ekranı tam doldurma düzeltmesi: Capacitor içinde (gerçek telefon/tablet
+   uygulaması) HER ZAMAN ekranı tam doldur — eskiden genişlik 500px'i
+   geçtiğinde (örn. iPad'ler dikey modda bile bunu kolayca geçiyor) uygulama
+   yanlışlıkla "masaüstü tarayıcı önizlemesi" sanıp kendini küçük bir telefon
+   dikdörtgenine sıkıştırıyor ve etrafında siyah/boşluk bırakıyordu. Bu script
+   <head> içinde, gövde boyanmadan ÖNCE senkron çalışır, böylece hiç "zıplama"
+   olmaz. window.Capacitor yoksa (yani gerçekten bir masaüstü tarayıcısındaysak)
+   eski güzel "telefon maketi" görünümü genişlik>500px'te korunur.*/
+(function(){
+  try{
+    if(!window.Capacitor && window.innerWidth > 500){
+      document.documentElement.classList.add("desktop-preview");
+    }
+  }catch(e){}
+})();
+</script>
 <title>Glowo</title>
 <style>
   :root{
@@ -40,18 +57,23 @@
   #frame{
     position:relative;
     width:100%;
-    max-width:430px;
     height:100vh;
     height:100dvh; /* tarayıcı adres çubuğu boyu değişse bile gerçek görünür yüksekliğe uyar */
-    max-height:930px;
     background:var(--bg);
     overflow:hidden;
     display:flex;
     flex-direction:column;
     box-shadow:0 0 60px rgba(139,92,246,.15);
   }
-  @media (min-width:500px){
-    #frame{ border-radius:36px; margin:16px 0; border:1px solid var(--border);}
+  /* Bu kısıtlama SADECE masaüstü tarayıcıda (Capacitor olmadan, geniş pencerede)
+     "telefon maketi" önizlemesi için geçerli — gerçek telefon/tablet
+     uygulamasında (Capacitor var) #frame her zaman cihazın tüm ekranını kaplar. */
+  .desktop-preview #frame{
+    max-width:430px;
+    max-height:930px;
+    border-radius:36px;
+    margin:16px 0;
+    border:1px solid var(--border);
   }
   #maintenanceOverlay{
     position:fixed; inset:0; z-index:99999; display:none; align-items:center; justify-content:center;
@@ -1136,6 +1158,11 @@
       <div class="story-compose-preview" id="storyComposePreview">
         <textarea id="storyComposeText" placeholder="Bir şeyler yaz..." maxlength="220" rows="4"></textarea>
       </div>
+      <input type="file" id="storyPhotoInput" accept="image/*" style="display:none;">
+      <div class="story-photo-row" style="display:flex;gap:8px;margin-top:10px;">
+        <button class="btn-ghost" id="storyPickPhotoBtn" type="button" style="flex:1;">🖼️ Fotoğraf Ekle</button>
+        <button class="btn-ghost" id="storyRemovePhotoBtn" type="button" style="display:none;">Fotoğrafı Kaldır</button>
+      </div>
       <div class="story-bg-row" id="storyBgRow"></div>
       <div class="modal-btns" style="margin-top:14px;">
         <button class="btn-ghost" id="storyComposeCancel">Vazgeç</button>
@@ -1465,7 +1492,7 @@
    "guncelle" komutu, kullanıcının cihazındaki bu sabitle karşılaştırma
    yaparak zorunlu güncelleme ekranını gösterip göstermeyeceğine karar verir.
    Ayarlar > Glowo Hakkında ekranındaki sürüm yazısı da buradan geliyor. */
-const APP_VERSION = "2.1.6";
+const APP_VERSION = "2.1.7";
 /* "1.2.3" gibi iki sürümü karşılaştırır: current >= required ise true döner. */
 function isVersionAtLeast(current, required){
   const c = String(current||"0").split(".").map(n=>parseInt(n,10)||0);
@@ -2368,7 +2395,56 @@ function gridCellThumbHtml(p){
   if(!p.videoURL) return "";
   const primary = videoThumbUrl(p.videoURL);
   const fallback = videoThumbUrlFallback(p.videoURL);
-  return `<img src="${primary}" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;" onerror="if(this.dataset.step!=='2'){this.dataset.step='2';this.src='${fallback}';}else{this.style.display='none';}">`;
+  const safeUrl = (p.videoURL||"").replace(/"/g,"&quot;");
+  return `<img src="${primary}" data-video="${safeUrl}" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;" onerror="if(this.dataset.step!=='2'){this.dataset.step='2';this.src='${fallback}';}else if(this.dataset.step!=='3'){this.dataset.step='3';glowoClientThumbFallback(this);}else{this.style.display='none';}">`;
+}
+/* Cloudinary'nin videodan otomatik kapak resmi (video->jpg) çıkarma özelliği
+   bazı hesap/plan ayarlarında engellenmiş olabiliyor — bu durumda yukarıdaki
+   iki Cloudinary denemesi de (so_0 ve düz .jpg) başarısız olur ve profil
+   ızgarasında gerçek video karesi yerine hep düz renk görünür (kullanıcının
+   şikayet ettiği durum tam olarak bu). SON çare olarak videoyu görünmez
+   şekilde kendi tarayıcımızda açıp ilk karesini bir <canvas>'a çizip oradan
+   bir resme çeviriyoruz — bu, Cloudinary'nin ayarlarından tamamen bağımsız
+   çalıştığı için çok daha güvenilir bir kapak resmi kaynağı. */
+function glowoClientThumbFallback(imgEl){
+  const videoURL = imgEl.dataset.video;
+  if(!videoURL){ imgEl.style.display = "none"; return; }
+  const vid = document.createElement("video");
+  vid.crossOrigin = "anonymous"; // <canvas>'tan resim okuyabilmek için şart
+  vid.muted = true;
+  vid.playsInline = true;
+  vid.preload = "auto";
+  vid.style.cssText = "position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;";
+  document.body.appendChild(vid);
+  let done = false;
+  const cleanup = ()=>{ try{ vid.pause(); vid.removeAttribute("src"); vid.load(); }catch(e){} vid.remove(); };
+  const finish = (ok)=>{
+    if(done) return;
+    done = true;
+    if(!ok) imgEl.style.display = "none";
+    cleanup();
+  };
+  const grab = ()=>{
+    if(done) return;
+    try{
+      const c = document.createElement("canvas");
+      c.width = vid.videoWidth || 240;
+      c.height = vid.videoHeight || 240;
+      c.getContext("2d").drawImage(vid, 0, 0, c.width, c.height);
+      imgEl.src = c.toDataURL("image/jpeg", 0.7);
+      finish(true);
+    }catch(e){ finish(false); }
+  };
+  vid.addEventListener("loadedmetadata", ()=>{
+    try{ vid.currentTime = Math.min(0.1, (vid.duration||1)/2); }
+    catch(e){ grab(); }
+  });
+  vid.addEventListener("seeked", grab);
+  vid.addEventListener("loadeddata", grab);
+  vid.addEventListener("error", ()=> finish(false));
+  setTimeout(()=> finish(false), 8000); // sonsuza kadar takılı kalmasın
+  vid.src = toPlayableVideoUrl(videoURL);
+  vid.load();
 }
 
 /* ===================== ICON INJECTION (static UI) ===================== */
@@ -2464,14 +2540,34 @@ function postNode(p){
     vid.addEventListener("canplay", hideSpinner);
     vid.addEventListener("playing", hideSpinner);
     let videoSrcAttempt = 0;
-    vid.addEventListener("error", ()=>{
+    let videoLoadTimeoutId = null;
+    const clearVideoLoadTimeout = ()=>{ if(videoLoadTimeoutId){ clearTimeout(videoLoadTimeoutId); videoLoadTimeoutId = null; } };
+    /* Bazı cihaz/ağlarda video ne "error" fırlatıyor ne de oynatılabilir hale
+       geliyor — sessizce sonsuza kadar yükleniyor gibi takılı kalabiliyor
+       (özellikle zayıf bağlantıda ya da bazı iOS/WebView senaryolarında).
+       Böyle bir "sessiz kilitlenme" durumunda da, tıpkı gerçek bir "error"
+       oluşmuş gibi davranıp bir sonraki yedek bağlantıyı deniyoruz — kullanıcı
+       sonsuza kadar dönen bir yükleme simgesiyle baş başa kalmasın diye. */
+    const armVideoLoadTimeout = ()=>{
+      clearVideoLoadTimeout();
+      videoLoadTimeoutId = setTimeout(()=>{
+        if(!vid.isConnected) return;
+        if(vid.readyState >= 2) return; // zaten oynatılabilir hale gelmiş, dokunma
+        advanceVideoSrc();
+      }, 9000);
+    };
+    const advanceVideoSrc = ()=>{
       hideSpinner();
+      clearVideoLoadTimeout();
       // 1. deneme: Cloudinary'nin otomatik-H.264/AAC dönüştürmesiyle açılmadıysa,
       // 2. deneme: ham (dönüştürülmemiş) orijinal bağlantıyı dene,
       // 3. deneme: daha düşük bitrate/kalite ile zorla yeniden kodlamayı dene
       // (büyük/egzotik kodekli dosyalarda Cloudinary'nin anlık dönüştürmesi
       // zaman aşımına uğrayabiliyor — düşük kalite isteği bunu çözebiliyor),
-      // 4. deneme: Cloudinary'nin otomatik format/kalite seçimine ("f_auto,q_auto")
+      // 4. deneme: ÇÖZÜNÜRLÜĞÜ de düşürerek zorla yeniden kodla (çok yüksek
+      // çözünürlüklü/4K kaynaklarda anlık dönüştürme süresi/limiti aşılıyor
+      // olabilir — boyutu küçültmek bunu da çözebiliyor),
+      // 5. deneme: Cloudinary'nin otomatik format/kalite seçimine ("f_auto,q_auto")
       // bırakmak — bazı kaynak kodeklerde bizim zorladığımız H.264/AAC yerine
       // Cloudinary'nin kendi seçimi daha iyi sonuç verebiliyor. Her durumda
       // video olarak oynatmayı deniyoruz, sesli dosya gösterimine düşmüyoruz.
@@ -2479,18 +2575,28 @@ function postNode(p){
         videoSrcAttempt = 1;
         vid.src = p.videoURL;
         vid.load();
+        armVideoLoadTimeout();
         return;
       }
       if(videoSrcAttempt === 1 && p.videoURL){
         videoSrcAttempt = 2;
         vid.src = toEcoPlayableVideoUrl(p.videoURL);
         vid.load();
+        armVideoLoadTimeout();
         return;
       }
       if(videoSrcAttempt === 2 && p.videoURL){
         videoSrcAttempt = 3;
+        vid.src = toDownscaledPlayableVideoUrl(p.videoURL);
+        vid.load();
+        armVideoLoadTimeout();
+        return;
+      }
+      if(videoSrcAttempt === 3 && p.videoURL){
+        videoSrcAttempt = 4;
         vid.src = toAutoPlayableVideoUrl(p.videoURL);
         vid.load();
+        armVideoLoadTimeout();
         return;
       }
       if(el.querySelector(".vid-error")) return;
@@ -2500,9 +2606,13 @@ function postNode(p){
       err.style.maxWidth = "80%";
       err.style.textAlign = "center";
       err.style.lineHeight = "1.4";
-      err.textContent = "Bu video oynatılamıyor. Telefon videoları genelde MP4 (H.264) olmalı — HEVC/MOV formatı bazı tarayıcılarda açılmayabilir.";
+      err.textContent = "Bu video şu anda oynatılamıyor. Format uyumsuzluğu (HEVC/MOV) ya da yavaş/kopuk bir internet bağlantısı sebebiyle olabilir. Telefon videoları genelde MP4 (H.264) olmalı. İnternetini kontrol edip daha sonra tekrar dene.";
       el.appendChild(err);
-    });
+    };
+    vid.addEventListener("error", advanceVideoSrc);
+    vid.addEventListener("loadeddata", clearVideoLoadTimeout);
+    vid.addEventListener("canplay", clearVideoLoadTimeout);
+    vid.addEventListener("playing", clearVideoLoadTimeout);
     const pauseIcon = document.createElement("div");
     pauseIcon.className = "vid-pause-icon";
     pauseIcon.innerHTML = ICONS.play;
@@ -2548,6 +2658,7 @@ function postNode(p){
     el.appendChild(pauseIcon);
     vid.src = toPlayableVideoUrl(p.videoURL);
     vid.load();
+    armVideoLoadTimeout();
 
     const muteBtn = document.createElement("button");
     muteBtn.className = "act-btn vid-mute-btn";
@@ -2807,6 +2918,19 @@ function toEcoPlayableVideoUrl(videoURL){
       ? videoURL.replace(/\/upload\/f_mp4,vc_h264[^/]*\//, "/upload/")
       : videoURL;
     return base.replace("/upload/", "/upload/f_mp4,vc_h264,ac_aac,q_auto:eco,br_800k/");
+  }
+  return videoURL;
+}
+/* 3. dönüştürme denemesi de başarısız olursa: çözünürlüğü de düşürerek zorla
+   yeniden kodla. Çok yüksek çözünürlüklü (örn. 4K) kaynaklarda Cloudinary'nin
+   ücretsiz plan üzerindeki anlık dönüştürme süresi/boyut sınırı aşılıyor
+   olabilir — videoyu hem düşük bitrate'e hem de en fazla 720px genişliğe
+   indirmek bu durumu da çözebiliyor. */
+function toDownscaledPlayableVideoUrl(videoURL){
+  if(!videoURL) return videoURL;
+  if(videoURL.includes("res.cloudinary.com") && videoURL.includes("/upload/")){
+    const base = videoURL.replace(/\/upload\/(f_mp4,vc_h264[^/]*|f_auto[^/]*)\//, "/upload/");
+    return base.replace("/upload/", "/upload/f_mp4,vc_h264,ac_aac,q_auto:low,w_720,c_limit/");
   }
   return videoURL;
 }
@@ -3435,6 +3559,8 @@ const STORY_MAX_PER_USER = 3;
 let myStories = [];
 let storiesByUser = [];
 let pendingStoryBg = STORY_BACKGROUNDS[0];
+let pendingStoryPhotoFile = null;
+let pendingStoryPhotoURL = null;
 
 /* Bir kullanıcı en fazla STORY_MAX_PER_USER (3) hikaye biriktirebilir — daha
    fazlası oluşturulmuşsa (eski verilerden kalma vs.) fazlalık en YENİ 3'e
@@ -3539,6 +3665,17 @@ function renderStoryBgRow(){
     });
   });
 }
+function clearPendingStoryPhoto(){
+  pendingStoryPhotoFile = null;
+  if(pendingStoryPhotoURL){ URL.revokeObjectURL(pendingStoryPhotoURL); pendingStoryPhotoURL = null; }
+  const prev = document.getElementById("storyComposePreview");
+  prev.style.backgroundImage = "";
+  prev.style.backgroundSize = "";
+  prev.style.backgroundPosition = "";
+  prev.style.background = pendingStoryBg;
+  document.getElementById("storyRemovePhotoBtn").style.display = "none";
+  document.getElementById("storyBgRow").style.display = "";
+}
 function openStoryCompose(){
   if(myStories.length >= STORY_MAX_PER_USER){
     toast(t("storyMaxReached"));
@@ -3547,6 +3684,7 @@ function openStoryCompose(){
   pendingStoryBg = STORY_BACKGROUNDS[0];
   document.getElementById("storyComposeText").value = "";
   document.getElementById("storyComposePreview").style.background = pendingStoryBg;
+  clearPendingStoryPhoto();
   renderStoryBgRow();
   document.getElementById("storyComposeOverlay").classList.add("show");
   setTimeout(()=> document.getElementById("storyComposeText").focus(), 150);
@@ -3554,23 +3692,74 @@ function openStoryCompose(){
 function closeStoryCompose(){ document.getElementById("storyComposeOverlay").classList.remove("show"); }
 document.getElementById("storyComposeCancel").addEventListener("click", closeStoryCompose);
 document.getElementById("storyComposeOverlay").addEventListener("click", (e)=>{ if(e.target.id==="storyComposeOverlay") closeStoryCompose(); });
+/* Hikayeye sadece FOTOĞRAF eklenebilir (video eklenemez — kullanıcının
+   açık talebi: "hikayeye video eklemeyelim, sadece fotoğraf ekleyebilelim").
+   accept="image/*" ile dosya seçiciyi zaten fotoğrafa daraltıyoruz, ayrıca
+   seçilen dosyanın gerçekten bir resim olduğunu da burada ikinci kez
+   doğruluyoruz (bazı cihazlarda accept filtresi atlatılabiliyor). */
+document.getElementById("storyPickPhotoBtn").addEventListener("click", ()=> document.getElementById("storyPhotoInput").click());
+document.getElementById("storyPhotoInput").addEventListener("change", (e)=>{
+  const file = e.target.files[0];
+  e.target.value = "";
+  if(!file) return;
+  if(!file.type.startsWith("image/")){ toast("Lütfen sadece bir fotoğraf seç"); return; }
+  if(pendingStoryPhotoURL) URL.revokeObjectURL(pendingStoryPhotoURL);
+  pendingStoryPhotoFile = file;
+  pendingStoryPhotoURL = URL.createObjectURL(file);
+  const prev = document.getElementById("storyComposePreview");
+  prev.style.backgroundImage = `url('${pendingStoryPhotoURL}')`;
+  prev.style.backgroundSize = "cover";
+  prev.style.backgroundPosition = "center";
+  document.getElementById("storyRemovePhotoBtn").style.display = "inline-block";
+  document.getElementById("storyBgRow").style.display = "none"; // fotoğraf varken renk seçimi anlamsız
+});
+document.getElementById("storyRemovePhotoBtn").addEventListener("click", clearPendingStoryPhoto);
 document.getElementById("storyComposeShare").addEventListener("click", async ()=>{
   const text = document.getElementById("storyComposeText").value.trim();
-  if(!text){ toast("Önce bir şeyler yaz"); return; }
-  if(containsBlockedContent(text)){ toast("Hikaye metni uygun olmayan bir ifade içeriyor, paylaşılamadı"); autoBanForContentFilter("hikaye metni"); return; }
+  if(!text && !pendingStoryPhotoFile){ toast("Önce bir şeyler yaz ya da fotoğraf ekle"); return; }
+  if(text && containsBlockedContent(text)){ toast("Hikaye metni uygun olmayan bir ifade içeriyor, paylaşılamadı"); autoBanForContentFilter("hikaye metni"); return; }
   if(myStories.length >= STORY_MAX_PER_USER){ toast(t("storyMaxReached")); closeStoryCompose(); return; }
   const btn = document.getElementById("storyComposeShare");
   btn.disabled = true;
+  const originalLabel = btn.textContent;
   try{
+    let photoURL = null;
+    if(pendingStoryPhotoFile){
+      btn.textContent = "Yükleniyor...";
+      // Hikaye fotoğrafları da (video yüklemede olduğu gibi) Firebase Storage
+      // yerine Cloudinary'ye yükleniyor — aynı "glowo_videos" ön ayarı, bu
+      // sefer /image/upload uç noktasıyla (Cloudinary ön ayarları uç nokta/
+      // kaynak türünden bağımsız çalışır, uygulamanın başka hiçbir yerinde
+      // ayrı bir "resim" ön ayarı yok).
+      const CLOUDINARY_CLOUD_NAME = "h2yj0ott";
+      const CLOUDINARY_UPLOAD_PRESET = "glowo_videos";
+      const form = new FormData();
+      form.append("file", pendingStoryPhotoFile);
+      form.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+      const uploadTimeoutMs = 60000;
+      const controller = new AbortController();
+      const timeoutId = setTimeout(()=> controller.abort(), uploadTimeoutMs);
+      let res;
+      try{
+        res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`, { method:"POST", body: form, signal: controller.signal });
+      }catch(fetchErr){
+        if(fetchErr && fetchErr.name === "AbortError") throw new Error("Fotoğraf yüklemesi zaman aşımına uğradı, tekrar dene.");
+        throw fetchErr;
+      }finally{ clearTimeout(timeoutId); }
+      const data = await res.json();
+      if(!res.ok || !data.secure_url) throw new Error(data?.error?.message || "Fotoğraf yüklenemedi");
+      photoURL = data.secure_url;
+    }
     await db.collection("stories").add({
       uid: myUid, username: state.profile.user, color: state.profile.color,
       avatarPhoto: state.profile.avatarPhoto||null, text, bg: pendingStoryBg,
+      photoURL: photoURL || null,
       createdAt: FieldValue.serverTimestamp()
     });
     closeStoryCompose();
     toast("Hikayen paylaşıldı");
-  }catch(e){ console.error("hikaye paylaşılamadı", e); toast("Paylaşılamadı, tekrar dene"); }
-  finally{ btn.disabled = false; }
+  }catch(e){ console.error("hikaye paylaşılamadı", e); toast((e && e.message) || "Paylaşılamadı, tekrar dene"); }
+  finally{ btn.disabled = false; btn.textContent = originalLabel; }
 });
 
 /* ---------- hikaye görüntüleyici ---------- */
@@ -3592,7 +3781,18 @@ function showStoryAt(idx){
   if(idx<0 || idx>=storyViewerList.length){ closeStoryViewer(); return; }
   storyViewerIndex = idx;
   const s = storyViewerList[idx];
-  document.getElementById("storyViewerBg").style.background = s.bg || "#111318";
+  const bgEl = document.getElementById("storyViewerBg");
+  if(s.photoURL){
+    bgEl.style.background = "#000";
+    bgEl.style.backgroundImage = `url('${s.photoURL}')`;
+    bgEl.style.backgroundSize = "cover";
+    bgEl.style.backgroundPosition = "center";
+  } else {
+    bgEl.style.backgroundImage = "";
+    bgEl.style.backgroundSize = "";
+    bgEl.style.backgroundPosition = "";
+    bgEl.style.background = s.bg || "#111318";
+  }
   document.getElementById("storyViewerText").textContent = s.text || "";
   document.getElementById("storyViewerName").textContent = (s.username||"").replace(/^@+/,"@");
   const av = document.getElementById("storyViewerAvatar");
