@@ -54,21 +54,45 @@ workflows:
           PODFILE="ios/App/Podfile"
           if [ -f "$PODFILE" ]; then
             sed -i.bak "s/platform :ios, '.*'/platform :ios, '15.0'/" "$PODFILE"
-            if ! grep -q "IPHONEOS_DEPLOYMENT_TARGET" "$PODFILE"; then
+
+            # Enjekte edilecek mantık: TÜM pod target'larının derleme
+            # ayarlarını zorla 15.0'a çekiyor.
+            SNIPPET_FILE="$(mktemp)"
+            {
+              echo "  installer.pods_project.targets.each do |target|"
+              echo "    target.build_configurations.each do |config|"
+              echo "      current = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']"
+              echo "      if current.nil? || current.to_f < 15.0"
+              echo "        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'"
+              echo "      end"
+              echo "    end"
+              echo "  end"
+            } > "$SNIPPET_FILE"
+
+            if grep -q "post_install do" "$PODFILE"; then
+              # ÖNEMLİ: CocoaPods aynı Podfile'da BİRDEN FAZLA post_install
+              # kancasına izin vermiyor ("Specifying multiple post_install
+              # hooks is unsupported" hatasıyla build'i tamamen durduruyor).
+              # Capacitor'ın ürettiği Podfile şablonu BAZI sürümlerde kendi
+              # post_install'ını zaten içeriyor (içinde "IPHONEOS_DEPLOYMENT_
+              # TARGET" geçmediği için eski kontrolümüz bunu fark edemiyordu —
+              # az önceki build'in "CocoaPods kurulumu" adımında patlamasının
+              # tam sebebi buydu). Bu yüzden artık YENİ bir post_install
+              # EKLEMİYORUZ; kendi mantığımızı doğrudan MEVCUT olan kancanın
+              # içine (hemen başına) enjekte ediyoruz — tek bir post_install
+              # kancası olarak kalır, hangi Capacitor sürümü olursa olsun
+              # çalışır.
+              echo "Podfile'da zaten bir post_install kancası var, mantığımız onun içine enjekte ediliyor (yeni bir post_install eklenmiyor)."
+              sed -i.bak2 "/post_install do |installer|/r $SNIPPET_FILE" "$PODFILE"
+            else
               {
                 echo ""
                 echo "post_install do |installer|"
-                echo "  installer.pods_project.targets.each do |target|"
-                echo "    target.build_configurations.each do |config|"
-                echo "      current = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']"
-                echo "      if current.nil? || current.to_f < 15.0"
-                echo "        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'"
-                echo "      end"
-                echo "    end"
-                echo "  end"
+                cat "$SNIPPET_FILE"
                 echo "end"
               } >> "$PODFILE"
             fi
+            rm -f "$SNIPPET_FILE"
             echo "--- Podfile ---"
             cat "$PODFILE"
           else
@@ -184,21 +208,45 @@ workflows:
           PODFILE="ios/App/Podfile"
           if [ -f "$PODFILE" ]; then
             sed -i.bak "s/platform :ios, '.*'/platform :ios, '15.0'/" "$PODFILE"
-            if ! grep -q "IPHONEOS_DEPLOYMENT_TARGET" "$PODFILE"; then
+
+            # Enjekte edilecek mantık: TÜM pod target'larının derleme
+            # ayarlarını zorla 15.0'a çekiyor.
+            SNIPPET_FILE="$(mktemp)"
+            {
+              echo "  installer.pods_project.targets.each do |target|"
+              echo "    target.build_configurations.each do |config|"
+              echo "      current = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']"
+              echo "      if current.nil? || current.to_f < 15.0"
+              echo "        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'"
+              echo "      end"
+              echo "    end"
+              echo "  end"
+            } > "$SNIPPET_FILE"
+
+            if grep -q "post_install do" "$PODFILE"; then
+              # ÖNEMLİ: CocoaPods aynı Podfile'da BİRDEN FAZLA post_install
+              # kancasına izin vermiyor ("Specifying multiple post_install
+              # hooks is unsupported" hatasıyla build'i tamamen durduruyor).
+              # Capacitor'ın ürettiği Podfile şablonu BAZI sürümlerde kendi
+              # post_install'ını zaten içeriyor (içinde "IPHONEOS_DEPLOYMENT_
+              # TARGET" geçmediği için eski kontrolümüz bunu fark edemiyordu —
+              # az önceki build'in "CocoaPods kurulumu" adımında patlamasının
+              # tam sebebi buydu). Bu yüzden artık YENİ bir post_install
+              # EKLEMİYORUZ; kendi mantığımızı doğrudan MEVCUT olan kancanın
+              # içine (hemen başına) enjekte ediyoruz — tek bir post_install
+              # kancası olarak kalır, hangi Capacitor sürümü olursa olsun
+              # çalışır.
+              echo "Podfile'da zaten bir post_install kancası var, mantığımız onun içine enjekte ediliyor (yeni bir post_install eklenmiyor)."
+              sed -i.bak2 "/post_install do |installer|/r $SNIPPET_FILE" "$PODFILE"
+            else
               {
                 echo ""
                 echo "post_install do |installer|"
-                echo "  installer.pods_project.targets.each do |target|"
-                echo "    target.build_configurations.each do |config|"
-                echo "      current = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']"
-                echo "      if current.nil? || current.to_f < 15.0"
-                echo "        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'"
-                echo "      end"
-                echo "    end"
-                echo "  end"
+                cat "$SNIPPET_FILE"
                 echo "end"
               } >> "$PODFILE"
             fi
+            rm -f "$SNIPPET_FILE"
             echo "--- Podfile ---"
             cat "$PODFILE"
           else
