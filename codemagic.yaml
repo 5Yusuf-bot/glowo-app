@@ -262,6 +262,32 @@ workflows:
             echo "HATA: project.pbxproj bulunamadı: $PBXPROJ"
             exit 1
           fi
+      - name: Kişisel (imzasız) build için push bildirimi yetkisini kaldır
+        script: |
+          # ÖNEMLİ: Bu workflow (ios-personal-unsigned) App Store/TestFlight
+          # KULLANMADAN, ücretsiz/kişisel bir Apple ID ile kendi kendine
+          # imzalanıp (Sideloadly/AltStore gibi araçlarla) telefona kurulmak
+          # için üretiliyor. Push bildirimleri (aps-environment) entitlement'ı
+          # SADECE ücretli bir Apple Developer Program hesabıyla düzgün
+          # çalışır — ücretsiz bir Apple ID'yle yeniden imzalanan bir
+          # binary'de bu entitlement varsa, imzalama profili bu yetkiyi
+          # karşılayamadığı için iOS uygulamayı AÇILIR AÇILMAZ (hatta hiç
+          # açılmadan) kapatabiliyor ("crash on launch"). Bu yüzden bu
+          # workflow'da Capacitor'ın otomatik oluşturduğu entitlements
+          # dosyasından aps-environment anahtarını kaldırıyoruz — push
+          # bildirimleri zaten bu workflow'da (App Store'suz, TestFlight'sız)
+          # çalışmıyordu, kaybedilen bir şey yok, ama olası bir "açılmadan
+          # kapanma" çökmesini önlüyor.
+          ENTITLEMENTS="ios/App/App/App.entitlements"
+          if [ -f "$ENTITLEMENTS" ]; then
+            echo "--- Değişiklik ÖNCESİ entitlements ---"
+            cat "$ENTITLEMENTS"
+            /usr/libexec/PlistBuddy -c "Delete :aps-environment" "$ENTITLEMENTS" 2>/dev/null || true
+            echo "--- Değişiklik SONRASI entitlements ---"
+            cat "$ENTITLEMENTS"
+          else
+            echo "Entitlements dosyası bulunamadı ($ENTITLEMENTS) — zaten eklenmemiş, bir şey yapılmadı."
+          fi
       - name: Kamera/Mikrofon izinlerini Info.plist'e ekle
         script: |
           PLIST="ios/App/App/Info.plist"
