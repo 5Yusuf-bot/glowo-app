@@ -57,8 +57,22 @@ workflows:
           fi
       - name: iOS platformunu ekle/güncelle
         script: |
-          npx cap add ios || true
+          # ÖNEMLİ: Eskiden "npx cap add ios || true" ile olası hatalar
+          # SESSİZCE yutuluyordu — bu da "Podfile bulunamadı" gibi bir sonraki
+          # adımda anlamsız bir hata olarak karşımıza çıkıyordu, gerçek sebep
+          # (cap add'in kendi hata mesajı) build log'unda kayboluyordu. Artık
+          # ios/ klasörü zaten yoksa gerçekten "cap add" çalıştırıyoruz ve
+          # hata varsa build GERÇEKTEN ve ANLAŞILIR şekilde duruyor; ios/
+          # zaten varsa (örn. tekrar çalıştırma) "add" adımını atlayıp sadece
+          # "sync" yapıyoruz.
+          if [ ! -d "ios" ]; then
+            npx cap add ios
+          else
+            echo "ios/ klasörü zaten var, 'cap add' atlanıyor."
+          fi
           npx cap sync ios
+          echo "--- ios/App içeriği (kontrol) ---"
+          ls -la ios/App 2>/dev/null || echo "UYARI: ios/App klasörü oluşmamış — yukarıdaki 'cap add'/'cap sync' çıktısına bak."
       - name: iOS minimum sürüm hedefini yükselt
         script: |
           # ios/ klasörü her build'de "npx cap add ios" ile SIFIRDAN üretiliyor
@@ -231,8 +245,22 @@ workflows:
           fi
       - name: iOS platformunu ekle/güncelle
         script: |
-          npx cap add ios || true
+          # ÖNEMLİ: Eskiden "npx cap add ios || true" ile olası hatalar
+          # SESSİZCE yutuluyordu — bu da "Podfile bulunamadı" gibi bir sonraki
+          # adımda anlamsız bir hata olarak karşımıza çıkıyordu, gerçek sebep
+          # (cap add'in kendi hata mesajı) build log'unda kayboluyordu. Artık
+          # ios/ klasörü zaten yoksa gerçekten "cap add" çalıştırıyoruz ve
+          # hata varsa build GERÇEKTEN ve ANLAŞILIR şekilde duruyor; ios/
+          # zaten varsa (örn. tekrar çalıştırma) "add" adımını atlayıp sadece
+          # "sync" yapıyoruz.
+          if [ ! -d "ios" ]; then
+            npx cap add ios
+          else
+            echo "ios/ klasörü zaten var, 'cap add' atlanıyor."
+          fi
           npx cap sync ios
+          echo "--- ios/App içeriği (kontrol) ---"
+          ls -la ios/App 2>/dev/null || echo "UYARI: ios/App klasörü oluşmamış — yukarıdaki 'cap add'/'cap sync' çıktısına bak."
       - name: iOS minimum sürüm hedefini yükselt
         script: |
           # ios/ klasörü her build'de "npx cap add ios" ile SIFIRDAN üretiliyor
