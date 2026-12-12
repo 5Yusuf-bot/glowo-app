@@ -60,19 +60,27 @@ workflows:
           # ÖNEMLİ: Eskiden "npx cap add ios || true" ile olası hatalar
           # SESSİZCE yutuluyordu — bu da "Podfile bulunamadı" gibi bir sonraki
           # adımda anlamsız bir hata olarak karşımıza çıkıyordu, gerçek sebep
-          # (cap add'in kendi hata mesajı) build log'unda kayboluyordu. Artık
-          # ios/ klasörü zaten yoksa gerçekten "cap add" çalıştırıyoruz ve
-          # hata varsa build GERÇEKTEN ve ANLAŞILIR şekilde duruyor; ios/
-          # zaten varsa (örn. tekrar çalıştırma) "add" adımını atlayıp sadece
-          # "sync" yapıyoruz.
-          if [ ! -d "ios" ]; then
-            npx cap add ios
-          else
-            echo "ios/ klasörü zaten var, 'cap add' atlanıyor."
-          fi
+          # (cap add'in kendi hata mesajı) build log'unda kayboluyordu.
+          # Ayrıca: "ios/ klasörü zaten varsa cap add'i atla" mantığı da
+          # SORUNLUYDU — depoda (git'te) eski/eksik bir "ios/" klasörü kalmış
+          # olabiliyor (kalıcı olmaması gerekirken), bu durumda "zaten var"
+          # sanıp cap add hiç çalışmıyor ve Podfile asla oluşmuyordu. Bu yüzden
+          # artık HER build'de ios/ klasörünü tamamen silip SIFIRDAN,
+          # eksiksiz bir şekilde yeniden oluşturuyoruz; cap add gerçekten hata
+          # verirse (sessizce yutulmadan) build olduğu gibi durur, ve sonunda
+          # Podfile hâlâ yoksa da build'i AÇIKÇA ve anlaşılır bir hatayla
+          # durduruyoruz.
+          rm -rf ios
+          npx cap add ios
           npx cap sync ios
           echo "--- ios/App içeriği (kontrol) ---"
-          ls -la ios/App 2>/dev/null || echo "UYARI: ios/App klasörü oluşmamış — yukarıdaki 'cap add'/'cap sync' çıktısına bak."
+          if [ ! -f "ios/App/Podfile" ]; then
+            echo "HATA: 'npx cap add ios' ve 'npx cap sync ios' çalıştı ama ios/App/Podfile hâlâ yok."
+            echo "Yukarıdaki cap add/cap sync çıktısına bak — gerçek sebep orada yazıyor olmalı."
+            ls -la ios 2>/dev/null || echo "ios/ klasörü hiç oluşmamış."
+            exit 1
+          fi
+          ls -la ios/App
       - name: iOS minimum sürüm hedefini yükselt
         script: |
           # ios/ klasörü her build'de "npx cap add ios" ile SIFIRDAN üretiliyor
@@ -248,19 +256,27 @@ workflows:
           # ÖNEMLİ: Eskiden "npx cap add ios || true" ile olası hatalar
           # SESSİZCE yutuluyordu — bu da "Podfile bulunamadı" gibi bir sonraki
           # adımda anlamsız bir hata olarak karşımıza çıkıyordu, gerçek sebep
-          # (cap add'in kendi hata mesajı) build log'unda kayboluyordu. Artık
-          # ios/ klasörü zaten yoksa gerçekten "cap add" çalıştırıyoruz ve
-          # hata varsa build GERÇEKTEN ve ANLAŞILIR şekilde duruyor; ios/
-          # zaten varsa (örn. tekrar çalıştırma) "add" adımını atlayıp sadece
-          # "sync" yapıyoruz.
-          if [ ! -d "ios" ]; then
-            npx cap add ios
-          else
-            echo "ios/ klasörü zaten var, 'cap add' atlanıyor."
-          fi
+          # (cap add'in kendi hata mesajı) build log'unda kayboluyordu.
+          # Ayrıca: "ios/ klasörü zaten varsa cap add'i atla" mantığı da
+          # SORUNLUYDU — depoda (git'te) eski/eksik bir "ios/" klasörü kalmış
+          # olabiliyor (kalıcı olmaması gerekirken), bu durumda "zaten var"
+          # sanıp cap add hiç çalışmıyor ve Podfile asla oluşmuyordu. Bu yüzden
+          # artık HER build'de ios/ klasörünü tamamen silip SIFIRDAN,
+          # eksiksiz bir şekilde yeniden oluşturuyoruz; cap add gerçekten hata
+          # verirse (sessizce yutulmadan) build olduğu gibi durur, ve sonunda
+          # Podfile hâlâ yoksa da build'i AÇIKÇA ve anlaşılır bir hatayla
+          # durduruyoruz.
+          rm -rf ios
+          npx cap add ios
           npx cap sync ios
           echo "--- ios/App içeriği (kontrol) ---"
-          ls -la ios/App 2>/dev/null || echo "UYARI: ios/App klasörü oluşmamış — yukarıdaki 'cap add'/'cap sync' çıktısına bak."
+          if [ ! -f "ios/App/Podfile" ]; then
+            echo "HATA: 'npx cap add ios' ve 'npx cap sync ios' çalıştı ama ios/App/Podfile hâlâ yok."
+            echo "Yukarıdaki cap add/cap sync çıktısına bak — gerçek sebep orada yazıyor olmalı."
+            ls -la ios 2>/dev/null || echo "ios/ klasörü hiç oluşmamış."
+            exit 1
+          fi
+          ls -la ios/App
       - name: iOS minimum sürüm hedefini yükselt
         script: |
           # ios/ klasörü her build'de "npx cap add ios" ile SIFIRDAN üretiliyor
