@@ -70,8 +70,16 @@ workflows:
           # verirse (sessizce yutulmadan) build olduğu gibi durur, ve sonunda
           # Podfile hâlâ yoksa da build'i AÇIKÇA ve anlaşılır bir hatayla
           # durduruyoruz.
+          # ÖNEMLİ: Yeni Capacitor sürümleri (7+) artık varsayılan olarak
+          # CocoaPods yerine Swift Package Manager (SPM) kullanıyor — bu
+          # durumda Podfile/App.xcworkspace HİÇ oluşmuyor (projeyi doğrudan
+          # App.xcodeproj ile açman/derlemen gerekiyor). Bu build hattının
+          # tamamı (Podfile düzeltmeleri, "pod install", "--workspace
+          # App.xcworkspace" ile arşivleme) CocoaPods'a göre kurulu olduğu
+          # için, --packagemanager CocoaPods ile Capacitor'a eskisi gibi
+          # Podfile + .xcworkspace üretmesini açıkça söylüyoruz.
           rm -rf ios
-          npx cap add ios
+          npx cap add ios --packagemanager CocoaPods
           npx cap sync ios
           echo "--- ios/App içeriği (kontrol) ---"
           if [ ! -f "ios/App/Podfile" ]; then
@@ -266,8 +274,16 @@ workflows:
           # verirse (sessizce yutulmadan) build olduğu gibi durur, ve sonunda
           # Podfile hâlâ yoksa da build'i AÇIKÇA ve anlaşılır bir hatayla
           # durduruyoruz.
+          # ÖNEMLİ: Yeni Capacitor sürümleri (7+) artık varsayılan olarak
+          # CocoaPods yerine Swift Package Manager (SPM) kullanıyor — bu
+          # durumda Podfile/App.xcworkspace HİÇ oluşmuyor (projeyi doğrudan
+          # App.xcodeproj ile açman/derlemen gerekiyor). Bu build hattının
+          # tamamı (Podfile düzeltmeleri, "pod install", "--workspace
+          # App.xcworkspace" ile arşivleme) CocoaPods'a göre kurulu olduğu
+          # için, --packagemanager CocoaPods ile Capacitor'a eskisi gibi
+          # Podfile + .xcworkspace üretmesini açıkça söylüyoruz.
           rm -rf ios
-          npx cap add ios
+          npx cap add ios --packagemanager CocoaPods
           npx cap sync ios
           echo "--- ios/App içeriği (kontrol) ---"
           if [ ! -f "ios/App/Podfile" ]; then
