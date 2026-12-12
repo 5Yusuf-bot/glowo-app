@@ -100,20 +100,23 @@ workflows:
           # ile patlıyor — hem Podfile'ın kendi platform satırını hem de
           # (bazı pod'lar kendi podspec'lerinde daha düşük bir değer
           # tanımlayabildiği için) TÜM pod target'larının derleme ayarlarını
-          # bir post_install kancasıyla zorla 15.0'a çekiyoruz.
+          # bir post_install kancasıyla zorla 16.0'a çekiyoruz.
+          # (16.0: en güncel Capacitor çekirdek modülünün kendisi artık
+          # minimum iOS 16.0 istiyor - "module 'Capacitor' has a minimum
+          # deployment target of iOS 16.0" hatasını burada önlüyoruz.)
           PODFILE="ios/App/Podfile"
           if [ -f "$PODFILE" ]; then
-            sed -i.bak "s/platform :ios, '.*'/platform :ios, '15.0'/" "$PODFILE"
+            sed -i.bak "s/platform :ios, '.*'/platform :ios, '16.0'/" "$PODFILE"
 
             # Enjekte edilecek mantık: TÜM pod target'larının derleme
-            # ayarlarını zorla 15.0'a çekiyor.
+            # ayarlarını zorla 16.0'a çekiyor.
             SNIPPET_FILE="$(mktemp)"
             {
               echo "  installer.pods_project.targets.each do |target|"
               echo "    target.build_configurations.each do |config|"
               echo "      current = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']"
-              echo "      if current.nil? || current.to_f < 15.0"
-              echo "        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'"
+              echo "      if current.nil? || current.to_f < 16.0"
+              echo "        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '16.0'"
               echo "      end"
               echo "    end"
               echo "  end"
@@ -153,7 +156,7 @@ workflows:
           # (Pods'tan bağımsız olarak) aynı şekilde eski kalmış olabiliyor.
           PBXPROJ="ios/App/App.xcodeproj/project.pbxproj"
           if [ -f "$PBXPROJ" ]; then
-            sed -i.bak "s/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g" "$PBXPROJ"
+            sed -i.bak "s/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 16.0;/g" "$PBXPROJ"
           else
             echo "HATA: project.pbxproj bulunamadı: $PBXPROJ"
             exit 1
@@ -304,20 +307,23 @@ workflows:
           # ile patlıyor — hem Podfile'ın kendi platform satırını hem de
           # (bazı pod'lar kendi podspec'lerinde daha düşük bir değer
           # tanımlayabildiği için) TÜM pod target'larının derleme ayarlarını
-          # bir post_install kancasıyla zorla 15.0'a çekiyoruz.
+          # bir post_install kancasıyla zorla 16.0'a çekiyoruz.
+          # (16.0: en güncel Capacitor çekirdek modülünün kendisi artık
+          # minimum iOS 16.0 istiyor - "module 'Capacitor' has a minimum
+          # deployment target of iOS 16.0" hatasını burada önlüyoruz.)
           PODFILE="ios/App/Podfile"
           if [ -f "$PODFILE" ]; then
-            sed -i.bak "s/platform :ios, '.*'/platform :ios, '15.0'/" "$PODFILE"
+            sed -i.bak "s/platform :ios, '.*'/platform :ios, '16.0'/" "$PODFILE"
 
             # Enjekte edilecek mantık: TÜM pod target'larının derleme
-            # ayarlarını zorla 15.0'a çekiyor.
+            # ayarlarını zorla 16.0'a çekiyor.
             SNIPPET_FILE="$(mktemp)"
             {
               echo "  installer.pods_project.targets.each do |target|"
               echo "    target.build_configurations.each do |config|"
               echo "      current = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']"
-              echo "      if current.nil? || current.to_f < 15.0"
-              echo "        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'"
+              echo "      if current.nil? || current.to_f < 16.0"
+              echo "        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '16.0'"
               echo "      end"
               echo "    end"
               echo "  end"
@@ -357,7 +363,7 @@ workflows:
           # (Pods'tan bağımsız olarak) aynı şekilde eski kalmış olabiliyor.
           PBXPROJ="ios/App/App.xcodeproj/project.pbxproj"
           if [ -f "$PBXPROJ" ]; then
-            sed -i.bak "s/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g" "$PBXPROJ"
+            sed -i.bak "s/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 16.0;/g" "$PBXPROJ"
           else
             echo "HATA: project.pbxproj bulunamadı: $PBXPROJ"
             exit 1
