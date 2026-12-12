@@ -2562,21 +2562,20 @@ function postNode(p){
         advanceVideoSrc();
       }, 9000);
     };
+    // Cloudinary için (eski paylaşımlar): sırasıyla ham bağlantı -> eco ->
+    // downscale -> auto dönüştürme varyantlarını dener (Cloudinary talep
+    // anında dosyayı yeniden kodlayabildiği için her denemede GERÇEKTEN
+    // farklı bir sonuç çıkabilir). Azure Blob Storage gibi düz dosya
+    // barındırma servislerinde ise dönüştürme YOK — tek bir dosya var, bu
+    // yüzden o fonksiyonlar zaten değişmemiş aynı URL'i döndürüyor. Onlarla
+    // 3 kez daha aynı şeyi denemek (3 x 9sn = 27 saniye boşuna beklemek)
+    // anlamsız, bu yüzden Cloudinary olmayan bağlantılarda sadece BİR kez
+    // daha (geçici ağ sorunu ihtimaline karşı) aynı bağlantı tekrar denenip
+    // doğrudan hata mesajına geçiliyor.
+    const isCloudinarySource = !!(p.videoURL && p.videoURL.includes("res.cloudinary.com"));
     const advanceVideoSrc = ()=>{
       hideSpinner();
       clearVideoLoadTimeout();
-      // 1. deneme: Cloudinary'nin otomatik-H.264/AAC dönüştürmesiyle açılmadıysa,
-      // 2. deneme: ham (dönüştürülmemiş) orijinal bağlantıyı dene,
-      // 3. deneme: daha düşük bitrate/kalite ile zorla yeniden kodlamayı dene
-      // (büyük/egzotik kodekli dosyalarda Cloudinary'nin anlık dönüştürmesi
-      // zaman aşımına uğrayabiliyor — düşük kalite isteği bunu çözebiliyor),
-      // 4. deneme: ÇÖZÜNÜRLÜĞÜ de düşürerek zorla yeniden kodla (çok yüksek
-      // çözünürlüklü/4K kaynaklarda anlık dönüştürme süresi/limiti aşılıyor
-      // olabilir — boyutu küçültmek bunu da çözebiliyor),
-      // 5. deneme: Cloudinary'nin otomatik format/kalite seçimine ("f_auto,q_auto")
-      // bırakmak — bazı kaynak kodeklerde bizim zorladığımız H.264/AAC yerine
-      // Cloudinary'nin kendi seçimi daha iyi sonuç verebiliyor. Her durumda
-      // video olarak oynatmayı deniyoruz, sesli dosya gösterimine düşmüyoruz.
       if(videoSrcAttempt === 0 && p.videoURL){
         videoSrcAttempt = 1;
         vid.src = p.videoURL;
@@ -2584,26 +2583,36 @@ function postNode(p){
         armVideoLoadTimeout();
         return;
       }
-      if(videoSrcAttempt === 1 && p.videoURL){
-        videoSrcAttempt = 2;
-        vid.src = toEcoPlayableVideoUrl(p.videoURL);
-        vid.load();
-        armVideoLoadTimeout();
-        return;
-      }
-      if(videoSrcAttempt === 2 && p.videoURL){
-        videoSrcAttempt = 3;
-        vid.src = toDownscaledPlayableVideoUrl(p.videoURL);
-        vid.load();
-        armVideoLoadTimeout();
-        return;
-      }
-      if(videoSrcAttempt === 3 && p.videoURL){
-        videoSrcAttempt = 4;
-        vid.src = toAutoPlayableVideoUrl(p.videoURL);
-        vid.load();
-        armVideoLoadTimeout();
-        return;
+      if(!isCloudinarySource){
+        if(videoSrcAttempt === 1 && p.videoURL){
+          videoSrcAttempt = 4; // tek yeniden deneme hakkı, sonra hataya düş
+          vid.src = p.videoURL;
+          vid.load();
+          armVideoLoadTimeout();
+          return;
+        }
+      } else {
+        if(videoSrcAttempt === 1 && p.videoURL){
+          videoSrcAttempt = 2;
+          vid.src = toEcoPlayableVideoUrl(p.videoURL);
+          vid.load();
+          armVideoLoadTimeout();
+          return;
+        }
+        if(videoSrcAttempt === 2 && p.videoURL){
+          videoSrcAttempt = 3;
+          vid.src = toDownscaledPlayableVideoUrl(p.videoURL);
+          vid.load();
+          armVideoLoadTimeout();
+          return;
+        }
+        if(videoSrcAttempt === 3 && p.videoURL){
+          videoSrcAttempt = 4;
+          vid.src = toAutoPlayableVideoUrl(p.videoURL);
+          vid.load();
+          armVideoLoadTimeout();
+          return;
+        }
       }
       if(el.querySelector(".vid-error")) return;
       const err = document.createElement("div");
@@ -2905,6 +2914,79 @@ function showHeartPop(el){
    daha için önbelleğe alarak) evrensel H.264/AAC MP4'e çeviriyor — yani
    hangi bağlantı/kaynak format olursa olsun video gene de oynatılabilir
    hale geliyor. Cloudinary URL'i değilse dokunmadan olduğu gibi döner. */
+/* ===================== AZURE BLOB STORAGE (medya barındırma) =====================
+   Cloudinary hesabı ücretsiz plan kullanım limitini aşıp KALICI olarak devre
+   dışı bırakıldığı için ("This Account Was Disabled for Exceeding Usage
+   Limits") video/fotoğraf barındırma Azure Blob Storage'a taşındı.
+   Cloudinary'nin aksine Azure Blob Storage düz bir dosya deposu — talep
+   anında format/kalite DÖNÜŞTÜRME yapmıyor, yüklenen dosya ne ise odur. Bu
+   yüzden aşağıdaki toEcoPlayableVideoUrl() gibi Cloudinary'ye özgü "yeniden
+   dene" fonksiyonları Azure bağlantıları için hiçbir şey değiştirmeden aynı
+   URL'i döndürüyor (zaten öyle yazılmışlardı — "res.cloudinary.com" içermeyen
+   bir URL'e dokunmuyorlar); eski Cloudinary paylaşımları için (o hesap
+   düzelene/yükseltilene kadar hâlâ açılmayacak olsalar da) kod aynı kalıyor.
+
+   GÜVENLİK NOTU: Hesabın ANA anahtarı (AccountKey) BURADA KULLANILMIYOR — o
+   anahtar hesabın TAMAMINA (silme dahil) tam yetki verir ve istemci tarafı
+   bir uygulamaya asla gömülmemeli (biri uygulamayı inceleyip çalabilir).
+   Bunun yerine SADECE "files" container'ına kapsamlı, sadece okuma+yazma+
+   oluşturma (silme/listeleme YOK) izni olan ve süresi dolacak bir SAS
+   (Shared Access Signature) token'ı kullanılıyor — bu token sızsa bile en
+   kötü ihtimalle biri bu TEK container'a dosya yükleyebilir/okuyabilir,
+   hesabı silemez ya da başka container'lara erişemez. Token'ın süresi:
+   2028-12-11 — o tarihten ÖNCE yenilenmesi gerekiyor, yoksa yükleme/oynatma
+   aniden 403 vermeye başlar (Azure portalında Storage account > Shared
+   access signature'dan yenisi üretilip buradaki AZURE_STORAGE_SAS
+   değiştirilmeli). */
+const AZURE_STORAGE_ACCOUNT = "yusufapp";
+const AZURE_STORAGE_CONTAINER = "files";
+const AZURE_STORAGE_SAS = "se=2028-12-11T13%3A44%3A18Z&sp=rcw&sv=2026-10-06&sr=c&sig=mYFBmTgQ4%2Fv%2BxUdvkNUrlbCs0s1L685HyQZ6iPVXgOs%3D";
+const AZURE_STORAGE_BASE_URL = `https://${AZURE_STORAGE_ACCOUNT}.blob.core.windows.net/${AZURE_STORAGE_CONTAINER}`;
+// Benzersiz dosya adı üretir (Cloudinary'nin kendiliğinden ürettiği
+// "public_id"nin yerini alıyor) — zaman damgası + rastgele dizeyle çakışma
+// ihtimali pratikte sıfır.
+function generateAzureBlobName(extension){
+  const unique = `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+  return `${unique}.${extension}`;
+}
+// Bir dosyayı Azure Blob Storage'a DOĞRUDAN tarayıcıdan (sunucu olmadan,
+// Cloudinary'deki FormData+upload_preset akışının yerine) yükler. Azure'un
+// "Put Blob" işlemi: tek bir PUT isteği, "x-ms-blob-type: BlockBlob" başlığı
+// ZORUNLU. Başarılı olursa (HTTP 2xx) oynatılabilir/gösterilebilir tam
+// URL'i (SAS token dahil) döndürür — bu, Cloudinary'nin "secure_url" alanına
+// denk düşer ve aynı şekilde doğrudan Firestore'a kaydediliyor.
+async function uploadFileToAzure(file, extension, timeoutMs){
+  const blobName = generateAzureBlobName(extension);
+  const url = `${AZURE_STORAGE_BASE_URL}/${blobName}?${AZURE_STORAGE_SAS}`;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(()=> controller.abort(), timeoutMs || 120000);
+  let res;
+  try{
+    res = await fetch(url, {
+      method: "PUT",
+      headers: {
+        "x-ms-blob-type": "BlockBlob",
+        "Content-Type": (file && file.type) || "application/octet-stream"
+      },
+      body: file,
+      signal: controller.signal
+    });
+  }catch(fetchErr){
+    if(fetchErr && fetchErr.name === "AbortError"){
+      throw new Error("Yükleme çok uzun sürdü ve zaman aşımına uğradı. İnternet bağlantını kontrol edip tekrar dene (dosya çok büyükse daha kısa/küçük bir dosya dene).");
+    }
+    throw fetchErr;
+  }finally{
+    clearTimeout(timeoutId);
+  }
+  if(!res.ok){
+    let detail = "";
+    try{ detail = await res.text(); }catch(_e){}
+    console.error("Azure yükleme hatası:", res.status, detail);
+    throw new Error("Dosya yüklenemedi (sunucu hatası, kod: " + res.status + ")");
+  }
+  return url;
+}
 function toPlayableVideoUrl(videoURL){
   if(!videoURL) return videoURL;
   if(videoURL.includes("/upload/f_mp4,vc_h264")) return videoURL;
@@ -3164,11 +3246,21 @@ document.getElementById("commentInput").addEventListener("keydown", e=>{ if(e.ke
    video açıklaması, hikaye metni, yorum, profil biyografisi — sunucuya
    göndermeden ÖNCE kontrol ediyoruz: cinsel içerik veya küfür/hakaret
    bulunursa paylaşım hiç başlamadan engelleniyor ve net bir hata gösteriliyor. */
+// ÖNEMLİ: aşağıdaki iki liste de Türkçeye özgü ş/ğ/ç/ö/ü harflerini DEĞİL,
+// bunların düz Latin karşılıklarını (s/g/c/o/u) kullanır. Sebebi: alttaki
+// containsBlockedContent() metni normalize ederken ("ş" -> "s"+işaret,
+// "ğ" -> "g"+işaret, "ö" -> "o"+işaret gibi Unicode NFKD ayrıştırması, sonra
+// işaretin silinmesi) tüm bu harfleri zaten düz haline indirgiyor — yani
+// kontrol anında ekrana gelen metinde ARTIK "ş/ğ/ç/ö/ü" hiç kalmıyor. Kök
+// listesinde bu harfleri Türkçe haliyle yazmak (ör. "şerefsiz", "göt",
+// "yavşak") onları SESSİZCE ASLA EŞLEŞMEYEN ölü kurallara çeviriyordu — kaç
+// şekilde yazılırsa yazılsın bu kelimeler hiç yakalanmıyordu. "ı" (noktasız
+// i) bu kuraldan MUAF çünkü o ayrışmıyor, kendi başına bir harf olarak kalıyor.
 const CONTENT_FILTER_EXACT_WORDS = [
-  "aq","amk","amq","oç","oc","göt","ibne","gavat","pezevenk","kahpe","yavşak",
-  "seks","sex","şerefsiz","piç","pic"
+  "aq","amk","amq","oc","got","ibne","gavat","pezevenk","kahpe","yavsak",
+  "seks","sex","serefsiz","pic"
 ];
-// Yukarıdakilerden "oç/oc" ("ocak" ile), "göt" ("götürmek" ile) ve "seks/sex"
+// Yukarıdakilerden "oc" ("ocak" ile), "got" ("götürmek" ile) ve "seks/sex"
 // ("seksen" ile) gibi kısa kökler masum kelimelerin İÇİNE gömülü çıkabildiği
 // için SADECE tam kelime eşleşmesinde aranır (aşağıdaki listeye dahil değil).
 // Bu liste ise hem tam kelime hem de boşluk/noktalama atlatmalarına (ör.
@@ -3176,10 +3268,22 @@ const CONTENT_FILTER_EXACT_WORDS = [
 // çünkü bunlar yeterince uzun/belirgin oldukları için masum bir kelimenin
 // içine kazara gömülme riski taşımıyor.
 const CONTENT_FILTER_SUBSTRINGS = [
-  "amk","amq","aq","ibne","gavat","pezevenk","kahpe","yavşak","şerefsiz","piç","pic",
-  "orospu","siktir","sikik","sikerim","sikeyim","yarrak","yarak","taşak",
+  "amk","amq","aq","ibne","gavat","pezevenk","kahpe","yavsak","serefsiz","pic",
+  "orospu","siktir","sikik","sikerim","sikeyim","yarrak","yarak","tasak","amcık","amcik",
   "porno","pornografi","nude","nudity","fuck","fck","dick","pussy","cock",
-  "penis","vajina","vagina","escort","fahişe"
+  "penis","vajina","vagina","escort","fahise",
+  // Türkçede "k" ile biten kökler bir ünlü ekle çekimlendiğinde "k" çoğu zaman
+  // yumuşayıp "ğ"ya (normalize sonrası düz "g"ye) dönüşür (ör. "yarrak" + ı =
+  // "yarrağı", "yavşak" + ı = "yavşağı", "amcık" + ı = "amcığı", "pezevenk" +
+  // i = "pezevengi" — "nk" sonrası "g"ye döner). Kök listesi "k" ile bittiği
+  // için bu çekimli halleri YAKALAMIYORDU; yumuşamış halleri ayrıca ekliyoruz.
+  // (Not: "yarag" tek "r" ile yazılıyor çünkü foldLeetspeak() art arda
+  // tekrar eden harfleri zaten tek harfe indirgiyor — "yarrag" aratsaydık
+  // hiç eşleşmezdi, tıpkı yukarıdaki "yarrak" kökünün de aslında sadece
+  // kendi tek-"r"li "yarak" eşiyle çalışması gibi.)
+  "yarag","yavsag","amcig","pezeveng","tasag",
+  // Kullanıcının bildirdiği, filtreden kaçan belirgin cinsel çağrışımlı kalıp:
+  "patlatbeni"
 ];
 function foldLeetspeak(str){
   return str
@@ -3191,6 +3295,17 @@ function foldLeetspeak(str){
     // yoksa "0" gibi rakamlar harf sayılmadığı için kelime bölünüp kayboluyor)
     .replace(/(.)\1+/g, "$1");
 }
+// "porno" yerine "purna"/"parno"/"pirno" gibi sesli harfleri değiştirerek
+// filtreyi atlatma girişimlerini yakalamak için: TÜM sesli harfleri (Türkçe
+// ı/i/o/ö/u/ü dahil) tek bir ortak harfe indirgiyoruz. Böylece "porno" ve
+// "purna" aynı "parna" iskeletine indirgenip eşleşiyor. Bu SADECE uzun/
+// belirgin alt-dize köklerine (CONTENT_FILTER_SUBSTRINGS) uygulanıyor —
+// kısa/belirsiz TAM KELİME köklerine (CONTENT_FILTER_EXACT_WORDS) UYGULANMIYOR,
+// yoksa masum kelimeleri yanlışlıkla yakalama riski çok artardı.
+function foldVowelsForFuzzyMatch(str){
+  return str.replace(/[aeıioöuü]/g, "a");
+}
+const CONTENT_FILTER_SUBSTRINGS_VOWEL_FOLDED = CONTENT_FILTER_SUBSTRINGS.map(foldVowelsForFuzzyMatch);
 function containsBlockedContent(text){
   if(!text) return false;
   // Not: burada bilerek Türkçe locale ("tr-TR") DEĞİL, düz toLowerCase()
@@ -3209,7 +3324,11 @@ function containsBlockedContent(text){
   // koyarak filtreyi atlatma girişimlerini yakalamak için TÜM ara
   // karakterleri atıp metni tek parça haline getiriyoruz.
   const squashed = s.replace(/[^a-zışğüöç]/gi, "");
-  return CONTENT_FILTER_SUBSTRINGS.some(root=> squashed.includes(root));
+  if(CONTENT_FILTER_SUBSTRINGS.some(root=> squashed.includes(root))) return true;
+  // Sesli harf değişimiyle atlatma girişimlerini yakalayan ek (daha agresif)
+  // kontrol — ör. "purna" (porno), "sakiş" (sikiş).
+  const vowelFolded = foldVowelsForFuzzyMatch(squashed);
+  return CONTENT_FILTER_SUBSTRINGS_VOWEL_FOLDED.some(root=> vowelFolded.includes(root));
 }
 /* ===================== OTOMATİK BAN (içerik filtresi) =====================
    containsBlockedContent() küfür/cinsel içerik yakaladığında artık sadece o
@@ -3732,29 +3851,16 @@ document.getElementById("storyComposeShare").addEventListener("click", async ()=
     let photoURL = null;
     if(pendingStoryPhotoFile){
       btn.textContent = "Yükleniyor...";
-      // Hikaye fotoğrafları da (video yüklemede olduğu gibi) Firebase Storage
-      // yerine Cloudinary'ye yükleniyor — aynı "glowo_videos" ön ayarı, bu
-      // sefer /image/upload uç noktasıyla (Cloudinary ön ayarları uç nokta/
-      // kaynak türünden bağımsız çalışır, uygulamanın başka hiçbir yerinde
-      // ayrı bir "resim" ön ayarı yok).
-      const CLOUDINARY_CLOUD_NAME = "h2yj0ott";
-      const CLOUDINARY_UPLOAD_PRESET = "glowo_videos";
-      const form = new FormData();
-      form.append("file", pendingStoryPhotoFile);
-      form.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
-      const uploadTimeoutMs = 60000;
-      const controller = new AbortController();
-      const timeoutId = setTimeout(()=> controller.abort(), uploadTimeoutMs);
-      let res;
+      // Hikaye fotoğrafları (video yüklemede olduğu gibi) Azure Blob
+      // Storage'a yükleniyor (bkz. "AZURE BLOB STORAGE" bloğu yukarıda).
       try{
-        res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`, { method:"POST", body: form, signal: controller.signal });
-      }catch(fetchErr){
-        if(fetchErr && fetchErr.name === "AbortError") throw new Error("Fotoğraf yüklemesi zaman aşımına uğradı, tekrar dene.");
-        throw fetchErr;
-      }finally{ clearTimeout(timeoutId); }
-      const data = await res.json();
-      if(!res.ok || !data.secure_url) throw new Error(data?.error?.message || "Fotoğraf yüklenemedi");
-      photoURL = data.secure_url;
+        photoURL = await uploadFileToAzure(pendingStoryPhotoFile, "jpg", 60000);
+      }catch(uploadErr){
+        if(uploadErr && uploadErr.message && uploadErr.message.includes("zaman aşımına")){
+          throw new Error("Fotoğraf yüklemesi zaman aşımına uğradı, tekrar dene.");
+        }
+        throw uploadErr;
+      }
     }
     await db.collection("stories").add({
       uid: myUid, username: state.profile.user, color: state.profile.color,
@@ -4903,15 +5009,7 @@ document.getElementById("introRecordBtn").addEventListener("click", async ()=>{
     document.getElementById("introStatus").textContent = "Yükleniyor...";
     updateIntroUI();
     try{
-      const CLOUDINARY_CLOUD_NAME = "h2yj0ott";
-      const CLOUDINARY_UPLOAD_PRESET = "glowo_videos";
-      const form = new FormData();
-      form.append("file", blob, "intro.webm");
-      form.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
-      const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/video/upload`, { method:"POST", body: form });
-      const data = await res.json();
-      if(!res.ok || !data.secure_url) throw new Error(data?.error?.message || "Cloudinary yükleme hatası");
-      pendingIntroURL = data.secure_url;
+      pendingIntroURL = await uploadFileToAzure(blob, "webm", 60000);
       toast("Intro kaydedildi");
     }catch(e){
       console.error("intro yükleme hatası", e);
@@ -5162,42 +5260,12 @@ document.getElementById("submitPost").addEventListener("click", async ()=>{
   const originalLabel = submitBtn.textContent;
   submitBtn.textContent = "Yükleniyor...";
   try{
-    // Video dosyası Firebase Storage yerine Cloudinary'ye yükleniyor
-    // (Firebase Storage, Blaze (ücretli) plan gerektiriyor; Cloudinary'nin
-    // ücretsiz planı kart istemiyor ve video için yeterli).
-    const CLOUDINARY_CLOUD_NAME = "h2yj0ott";
-    const CLOUDINARY_UPLOAD_PRESET = "glowo_videos";
-    const cloudForm = new FormData();
-    cloudForm.append("file", fileToSave);
-    cloudForm.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
-    // Yükleme bazen ağ/bağlantı sorunları yüzünden sonsuza kadar "Yükleniyor..."
-    // durumunda takılı kalabiliyordu (fetch'in kendi zaman aşımı yok). Artık
-    // 2 dakika içinde bitmezse otomatik iptal edilip hata mesajı gösteriliyor,
-    // buton tekrar tıklanabilir hale geliyor.
-    const uploadTimeoutMs = 120000;
-    const uploadController = new AbortController();
-    const uploadTimeoutId = setTimeout(()=> uploadController.abort(), uploadTimeoutMs);
-    let cloudRes;
-    try{
-      cloudRes = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/video/upload`, {
-        method: "POST",
-        body: cloudForm,
-        signal: uploadController.signal
-      });
-    }catch(fetchErr){
-      if(fetchErr && fetchErr.name === "AbortError"){
-        throw new Error("Yükleme çok uzun sürdü ve zaman aşımına uğradı. İnternet bağlantını kontrol edip tekrar dene (video çok büyükse daha kısa/küçük bir video dene).");
-      }
-      throw fetchErr;
-    }finally{
-      clearTimeout(uploadTimeoutId);
-    }
-    const cloudData = await cloudRes.json();
-    if(!cloudRes.ok || !cloudData.secure_url){
-      console.error("Cloudinary yükleme hatası:", cloudData);
-      throw new Error(cloudData?.error?.message || "Cloudinary yükleme hatası");
-    }
-    const videoURL = cloudData.secure_url;
+    // Video dosyası Azure Blob Storage'a yükleniyor (bkz. "AZURE BLOB
+    // STORAGE" bloğu yukarıda — Cloudinary hesabı kullanım limitini aşıp
+    // devre dışı bırakıldığı için buraya taşındı). 2 dakika içinde bitmezse
+    // otomatik iptal edilip hata mesajı gösteriliyor, buton tekrar
+    // tıklanabilir hale geliyor (uploadFileToAzure kendi içinde halleder).
+    const videoURL = await uploadFileToAzure(fileToSave, "mp4", 120000);
 
     await db.collection("posts").add({
       uid: myUid,
