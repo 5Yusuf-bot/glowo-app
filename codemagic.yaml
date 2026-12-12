@@ -18,6 +18,26 @@ workflows:
     scripts:
       - name: Bağımlılıkları kur
         script: npm install
+      - name: Capacitor paketlerini güncelle
+        script: |
+          # ÇOK ÖNEMLİ: ios/ ve android/ klasörleri her build'de "npx cap add"
+          # ile SIFIRDAN, o anda yüklü olan @capacitor/ios ve @capacitor/android
+          # paketlerinin KENDİ ŞABLONLARINDAN üretiliyor (repoda kalıcı
+          # durmuyorlar). package.json'da bu paketler eski bir sürüme sabitlenmiş
+          # kalmışsa, üretilen native proje de eski kalıyor — ve Apple yeni iOS
+          # sürümlerinde eski (Scene lifecycle'ı düzgün desteklemeyen) projeleri
+          # artık ÇALIŞMA ANINDA çökertebiliyor (crash log'da gördüğümüz
+          # "UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption" tam
+          # olarak bu — uygulama modern "Scene" yaşam döngüsünü desteklemiyor).
+          # Bu yüzden her build'de Capacitor çekirdek paketlerini EN GÜNCEL
+          # sürüme yükseltip native projeleri ondan üretiyoruz; Glowo'nun kendi
+          # kodu (index.html/js) tamamen ayrı olduğu için bu güncelleme
+          # uygulamanın görünümünü/davranışını etkilemez, sadece native
+          # sarmalayıcıyı güncel ve uyumlu tutar.
+          npm install @capacitor/core@latest @capacitor/cli@latest @capacitor/ios@latest @capacitor/android@latest --save
+          echo "--- Kurulu Capacitor sürümleri ---"
+          npx cap --version || true
+          npm list @capacitor/core @capacitor/cli @capacitor/ios @capacitor/android 2>/dev/null || true
       - name: Web klasörünü hazırla
         script: |
           mkdir -p www resources
@@ -172,6 +192,26 @@ workflows:
     scripts:
       - name: Bağımlılıkları kur
         script: npm install
+      - name: Capacitor paketlerini güncelle
+        script: |
+          # ÇOK ÖNEMLİ: ios/ ve android/ klasörleri her build'de "npx cap add"
+          # ile SIFIRDAN, o anda yüklü olan @capacitor/ios ve @capacitor/android
+          # paketlerinin KENDİ ŞABLONLARINDAN üretiliyor (repoda kalıcı
+          # durmuyorlar). package.json'da bu paketler eski bir sürüme sabitlenmiş
+          # kalmışsa, üretilen native proje de eski kalıyor — ve Apple yeni iOS
+          # sürümlerinde eski (Scene lifecycle'ı düzgün desteklemeyen) projeleri
+          # artık ÇALIŞMA ANINDA çökertebiliyor (crash log'da gördüğümüz
+          # "UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption" tam
+          # olarak bu — uygulama modern "Scene" yaşam döngüsünü desteklemiyor).
+          # Bu yüzden her build'de Capacitor çekirdek paketlerini EN GÜNCEL
+          # sürüme yükseltip native projeleri ondan üretiyoruz; Glowo'nun kendi
+          # kodu (index.html/js) tamamen ayrı olduğu için bu güncelleme
+          # uygulamanın görünümünü/davranışını etkilemez, sadece native
+          # sarmalayıcıyı güncel ve uyumlu tutar.
+          npm install @capacitor/core@latest @capacitor/cli@latest @capacitor/ios@latest @capacitor/android@latest --save
+          echo "--- Kurulu Capacitor sürümleri ---"
+          npx cap --version || true
+          npm list @capacitor/core @capacitor/cli @capacitor/ios @capacitor/android 2>/dev/null || true
       - name: Web klasörünü hazırla
         script: |
           mkdir -p www resources
@@ -342,6 +382,12 @@ workflows:
     scripts:
       - name: Bağımlılıkları kur
         script: npm install
+      - name: Capacitor paketlerini güncelle
+        script: |
+          npm install @capacitor/core@latest @capacitor/cli@latest @capacitor/ios@latest @capacitor/android@latest --save
+          echo "--- Kurulu Capacitor sürümleri ---"
+          npx cap --version || true
+          npm list @capacitor/core @capacitor/cli @capacitor/ios @capacitor/android 2>/dev/null || true
       - name: Web klasörünü hazırla
         script: |
           mkdir -p www resources
@@ -515,6 +561,12 @@ workflows:
     scripts:
       - name: Bağımlılıkları kur
         script: npm install
+      - name: Capacitor paketlerini güncelle
+        script: |
+          npm install @capacitor/core@latest @capacitor/cli@latest @capacitor/ios@latest @capacitor/android@latest --save
+          echo "--- Kurulu Capacitor sürümleri ---"
+          npx cap --version || true
+          npm list @capacitor/core @capacitor/cli @capacitor/ios @capacitor/android 2>/dev/null || true
       - name: Web klasörünü hazırla
         script: |
           mkdir -p www resources
@@ -719,6 +771,12 @@ workflows:
     scripts:
       - name: Bağımlılıkları kur
         script: npm install
+      - name: Capacitor paketlerini güncelle
+        script: |
+          npm install @capacitor/core@latest @capacitor/cli@latest @capacitor/ios@latest @capacitor/android@latest --save
+          echo "--- Kurulu Capacitor sürümleri ---"
+          npx cap --version || true
+          npm list @capacitor/core @capacitor/cli @capacitor/ios @capacitor/android 2>/dev/null || true
       - name: Web klasörünü hazırla
         script: |
           mkdir -p www resources
