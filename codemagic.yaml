@@ -12,7 +12,7 @@ workflows:
       vars:
         XCODE_WORKSPACE: "App.xcworkspace"
         XCODE_SCHEME: "App"
-      node: 20.17.0
+      node: lts  # En güncel Capacitor CLI yeni Node sürümleri isteyebiliyor (örn. "NodeJS >=24.0.0" hatası) - "lts" ile bu otomatik takip ediliyor, elle güncellemeye gerek kalmıyor.
       xcode: latest
       cocoapods: default
     scripts:
@@ -186,7 +186,7 @@ workflows:
       vars:
         XCODE_WORKSPACE: "App.xcworkspace"
         XCODE_SCHEME: "App"
-      node: 20.17.0
+      node: lts  # En güncel Capacitor CLI yeni Node sürümleri isteyebiliyor (örn. "NodeJS >=24.0.0" hatası) - "lts" ile bu otomatik takip ediliyor, elle güncellemeye gerek kalmıyor.
       xcode: latest
       cocoapods: default
     scripts:
@@ -374,7 +374,7 @@ workflows:
     name: Glowo - Android Release (APK)
     max_build_duration: 60
     environment:
-      node: 20.17.0
+      node: lts  # En güncel Capacitor CLI yeni Node sürümleri isteyebiliyor (örn. "NodeJS >=24.0.0" hatası) - "lts" ile bu otomatik takip ediliyor, elle güncellemeye gerek kalmıyor.
       vars:
         PACKAGE_NAME: "com.yusuf.glowo"
         KEYSTORE_PASSWORD: "GlowoApp2026!"
@@ -553,7 +553,7 @@ workflows:
     name: Glowo - Android Release (AAB - Play Store)
     max_build_duration: 60
     environment:
-      node: 20.17.0
+      node: lts  # En güncel Capacitor CLI yeni Node sürümleri isteyebiliyor (örn. "NodeJS >=24.0.0" hatası) - "lts" ile bu otomatik takip ediliyor, elle güncellemeye gerek kalmıyor.
       vars:
         PACKAGE_NAME: "com.yusuf.glowo"
         KEYSTORE_PASSWORD: "GlowoApp2026!"
@@ -767,7 +767,7 @@ workflows:
     name: Glowo - Android Debug (test APK)
     max_build_duration: 30
     environment:
-      node: 20.17.0
+      node: lts  # En güncel Capacitor CLI yeni Node sürümleri isteyebiliyor (örn. "NodeJS >=24.0.0" hatası) - "lts" ile bu otomatik takip ediliyor, elle güncellemeye gerek kalmıyor.
     scripts:
       - name: Bağımlılıkları kur
         script: npm install
