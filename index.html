@@ -118,7 +118,11 @@
        (22px -> 13px). --safe-top zaten çentik/Dynamic Island için gereken
        asıl boşluğu ayrı ekliyor, bu yüzden bu küçültme tüm cihazlarda
        güvenli. */
-    padding:calc(13px + var(--safe-top)) 12px 8px;
+    /* Sol boşluk (100px), artık mutlak konumlu olan sol üstteki "CANLI"
+       rozetiyle (#liveEntryBtn) sekme yazılarının ÇAKIŞMAMASI için — rozet
+       akıştan çıkarıldığı için ortalama hesaplarken bunu bilmiyor, bu yüzden
+       yer burada elle ayrılıyor. */
+    padding:calc(13px + var(--safe-top)) 12px 8px 100px;
     gap:22px;
     pointer-events:none;
   }
@@ -134,8 +138,14 @@
     width:20px; height:3px; background:#fff; border-radius:3px;
   }
   .live-entry-btn{
+    /* Kullanıcı isteği: "CANLI" rozeti artık sekme yazılarıyla (Takip Ettiklerin /
+       Öneriler / Arkadaşların Beğendi) AYNI satırda değil — #searchBtn gibi
+       sabit/absolute konumda, sol üstte duruyor. Eskiden ortak flex satırında
+       olduğundan, sekme yazıları 2 satıra sardığında (bazı dillerde/cihazlarda
+       olduğu gibi) bu rozet aşağı kayıp "Hikayen" şeridiyle çakışabiliyordu. */
+    position:absolute; left:12px; top:calc(8px + var(--safe-top)); z-index:1;
     display:flex; align-items:center; gap:5px; background:rgba(255,255,255,.14); border:none; border-radius:14px;
-    padding:6px 11px; color:#fff; font-size:12.5px; font-weight:700; cursor:pointer; pointer-events:auto; margin-top:8px;
+    padding:6px 11px; color:#fff; font-size:12.5px; font-weight:700; cursor:pointer; pointer-events:auto;
   }
   .live-entry-btn .live-dot{ width:7px; height:7px; border-radius:50%; background:#ff3b5c; box-shadow:0 0 6px #ff3b5c; }
   #searchBtn{
@@ -351,7 +361,9 @@
   #videoViewerContent{ position:absolute; inset:0; }
   #videoViewerContent .post{ height:100%; }
   #videoViewerBack{
-    position:absolute; top:14px; left:12px; z-index:4; width:36px; height:36px; border-radius:50%;
+    /* Aynı güvenli alan (safe-area) düzeltmesi: tam ekran video görüntüleyicide
+       de geri tuşu çentik/Dynamic Island altında kalıp tıklanamaz olmasın. */
+    position:absolute; top:calc(14px + var(--safe-top)); left:12px; z-index:4; width:36px; height:36px; border-radius:50%;
     background:rgba(0,0,0,.4); border:none; display:flex; align-items:center; justify-content:center; color:#fff; cursor:pointer;
   }
   #videoViewerBack svg{ width:20px; height:20px; }
@@ -367,17 +379,22 @@
   #liveWatchView{ position:absolute; inset:0; background:#000; z-index:38; display:none; }
   #liveWatchView.show{ display:block; }
   #liveWatchVideo{ position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#000; }
+  /* Kullanıcı isteği: bu üç düğme/yazı eskiden sabit (safe-area'sız) bir
+     "top" değeri kullanıyordu, bu yüzden çentik/Dynamic Island olan
+     cihazlarda durum çubuğunun ALTINDA kalıp tıklanamaz hale geliyordu
+     ("geri tuşu tıklanmıyo" şikayeti). Artık diğer üst-bar öğeleri gibi
+     var(--safe-top) ekleniyor. */
   #liveWatchBack{
-    position:absolute; top:14px; left:12px; z-index:4; width:36px; height:36px; border-radius:50%;
+    position:absolute; top:calc(14px + var(--safe-top)); left:12px; z-index:4; width:36px; height:36px; border-radius:50%;
     background:rgba(0,0,0,.4); border:none; display:flex; align-items:center; justify-content:center; color:#fff; cursor:pointer;
   }
   #liveWatchBack svg{ width:20px; height:20px; }
   .live-watch-info{
-    position:absolute; top:16px; left:60px; right:60px; z-index:4; color:#fff; font-weight:700; font-size:14.5px;
+    position:absolute; top:calc(16px + var(--safe-top)); left:60px; right:60px; z-index:4; color:#fff; font-weight:700; font-size:14.5px;
     display:flex; align-items:center; gap:6px; text-shadow:0 1px 4px rgba(0,0,0,.6);
   }
   #liveWatchMute{
-    position:absolute; top:10px; right:12px; z-index:4; width:36px; height:36px; border-radius:50%;
+    position:absolute; top:calc(10px + var(--safe-top)); right:12px; z-index:4; width:36px; height:36px; border-radius:50%;
     background:rgba(0,0,0,.4); display:flex; align-items:center; justify-content:center; padding:0;
   }
   #liveWatchMute svg{ width:19px; height:19px; }
@@ -632,7 +649,9 @@
        tam tersi çakışma olarak görünüyordu ("bazı telefonlarda var bazısında
        yok" şikayetinin sebebi buydu). Artık her ekran boyutunda, her yazı
        tipi ayarında ve döndürmede gerçek yüksekliğe göre otomatik ayarlanır. */
-    position:absolute; left:0; right:0; top:var(--topbar-h, calc(64px + var(--safe-top))); z-index:19;
+    /* Kullanıcı isteği: "Hikayen" şeridi biraz daha aşağıda dursun diye
+       --topbar-h'nin üzerine ek 10px boşluk eklendi. */
+    position:absolute; left:0; right:0; top:calc(var(--topbar-h, calc(64px + var(--safe-top))) + 10px); z-index:19;
     display:flex; gap:14px; overflow-x:auto; padding:8px 14px 16px;
     -ms-overflow-style:none; scrollbar-width:none; pointer-events:none;
     background:linear-gradient(180deg, rgba(0,0,0,.32) 0%, rgba(0,0,0,.12) 65%, rgba(0,0,0,0) 100%);
