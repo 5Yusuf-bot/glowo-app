@@ -618,7 +618,18 @@
      #topbar gibi videonun ÜZERİNE yüzen, konumu absolute bir şerit — akışın
      yüksekliğini değiştirmez, tam ekran video deneyimi bozulmaz. */
   #storiesBar{
-    position:absolute; left:0; right:0; top:calc(64px + var(--safe-top)); z-index:19;
+    /* ÖNEMLİ: top değeri artık sabit "64px" DEĞİL — JS tarafından #topbar'ın
+       GERÇEK, o anki render yüksekliğine göre dinamik olarak hesaplanan
+       --topbar-h değişkenini kullanıyor (bkz. syncTopbarHeight()). Eskiden
+       sabit 64px varsayımı, #topbar'ın sekme yazılarının (Takip Ettiklerin /
+       Öneriler / Arkadaşların Beğendi) bazı cihazlarda/yazı tipi
+       büyüklüklerinde farklı sarmasına ya da ekran genişliğine göre farklı
+       yükseklik almasına göre YANLIŞ kalabiliyordu — bu da bazı telefonlarda
+       üst bar ile "Hikayen" şeridi arasında olmaması gereken boşluk ya da
+       tam tersi çakışma olarak görünüyordu ("bazı telefonlarda var bazısında
+       yok" şikayetinin sebebi buydu). Artık her ekran boyutunda, her yazı
+       tipi ayarında ve döndürmede gerçek yüksekliğe göre otomatik ayarlanır. */
+    position:absolute; left:0; right:0; top:var(--topbar-h, calc(64px + var(--safe-top))); z-index:19;
     display:flex; gap:14px; overflow-x:auto; padding:8px 14px 16px;
     -ms-overflow-style:none; scrollbar-width:none; pointer-events:none;
     background:linear-gradient(180deg, rgba(0,0,0,.32) 0%, rgba(0,0,0,.12) 65%, rgba(0,0,0,0) 100%);
@@ -2473,6 +2484,32 @@ document.getElementById("settingsBack").innerHTML = ICONS.back;
 /* ===================== HOME / FEED ===================== */
 const feedEl = document.getElementById("feed");
 
+/* "Hikayen" şeridinin (#storiesBar) üst barın (#topbar) HEMEN altına, hangi
+   telefon/ekran boyutu/yazı tipi ayarı olursa olsun doğru şekilde
+   oturması için: #topbar'ın o anki GERÇEK render yüksekliğini sürekli
+   ölçüp --topbar-h CSS değişkenine yazıyoruz (bkz. #storiesBar kuralı).
+   ResizeObserver sayesinde bu; ekran döndürüldüğünde, sekme yazıları
+   farklı sarıldığında (farklı ekran genişliği/yazı tipi büyüklüğü) ya da
+   işletim sistemi "Dynamic Type"/erişilebilirlik yazı boyutunu
+   değiştirdiğinde bile OTOMATİK yeniden hesaplanır — tek bir cihaza göre
+   elle ayarlanmış sabit bir piksel değeri yerine. */
+(function syncTopbarHeight(){
+  const topbarEl = document.getElementById("topbar");
+  if(!topbarEl) return;
+  const apply = ()=>{
+    const h = topbarEl.offsetHeight;
+    if(h > 0) document.documentElement.style.setProperty("--topbar-h", h + "px");
+  };
+  apply();
+  if(typeof ResizeObserver !== "undefined"){
+    new ResizeObserver(apply).observe(topbarEl);
+  } else {
+    // ResizeObserver desteklenmeyen çok eski bir ortamda yedek plan.
+    window.addEventListener("resize", apply);
+    window.addEventListener("orientationchange", ()=> setTimeout(apply, 150));
+  }
+})();
+
 let feedMuted = true; /* Videolar otomatik oynatma politikaları yüzünden sessiz başlar; kullanıcı sağ üstteki ikona basınca sesi açılır ve bu tercih sonraki videolar için de korunur. */
 /* "Arkadaşların Beğendi" sekmesi için: takip ettiklerimden hangilerinin bu
    videoyu beğendiğini küçük bir etiket olarak gösterir (ör. "@ahmet beğendi").
@@ -2498,7 +2535,19 @@ function postNode(p){
   el.dataset.id = p.id;
   el._post = p; // patchPostNode() bunu günceller — video/etkileşim dinleyicileri hep güncel veriyi görsün diye
   const isOwnPost = p.uid === myUid;
-  const mediaHtml = p.videoURL ? "" : `<div class="post-bg" style="background:${p.color}"></div>`;
+  // ÖNEMLİ: Video olan gönderilerde de ARTIK bir renkli arkaplan (post-bg)
+  // koyuyoruz. Eskiden video varken bu div HİÇ eklenmiyordu — bu da video
+  // henüz yüklenmemişken (veya eski/ölü bir Cloudinary linki gibi hiç
+  // yüklenemiyorken) ekranda koca, çıplak SİYAH bir alan kalmasına sebep
+  // oluyordu (kullanıcının "ekran boyutu bozuk, koca boşluk var" diye
+  // tarif ettiği görüntü büyük ihtimalle buydu). Video elementinin kendi
+  // CSS'i zaten background:transparent olduğu için (bkz. ".post video"
+  // kuralı), video henüz bir kare çizmemişken bu renkli arkaplan görünür
+  // olur; video yüklenince (object-fit:cover ile ekranı tam kapladığı
+  // için) zaten bu arkaplanın üstünü örter — yani video oynarken hiçbir
+  // görsel fark yaratmaz, sadece yüklenme/hata anında ekranı boş siyah
+  // bırakmak yerine markaya uygun bir renk gösterir.
+  const mediaHtml = `<div class="post-bg" style="background:${p.color}"></div>`;
   el.innerHTML = `
     ${mediaHtml}
     <div class="post-shade"></div>
@@ -5294,7 +5343,14 @@ document.getElementById("submitPost").addEventListener("click", async ()=>{
     // akışa ekleyecek — hem bu cihazda hem de diğer tüm gerçek cihazlarda.
   }catch(e){
     console.error(e);
-    toast("Video paylaşılamadı, tekrar dene");
+    // ÖNEMLİ: Eskiden burada her hatada aynı sabit "Video paylaşılamadı, tekrar
+    // dene" mesajı gösteriliyordu — bu da Azure'a yükleme sırasında gerçekte
+    // NE olduğunu (CORS engeli mi, ağ hatası mı, zaman aşımı mı, Firestore izin
+    // hatası mı) anlamamızı imkansız kılıyordu. Artık varsa e.message'ı da
+    // gösteriyoruz ki cihazda bir hata olduğunda ekran görüntüsünden gerçek
+    // sebebi görebilelim.
+    const detail = (e && e.message) ? (": " + e.message) : "";
+    toast("Video paylaşılamadı" + detail + ", tekrar dene");
   } finally {
     submitBtn.disabled = false;
     submitBtn.textContent = originalLabel;
