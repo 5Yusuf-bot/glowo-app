@@ -228,6 +228,8 @@
   .follow-chip.following{ opacity:.55; }
   .post-info .caption{ font-size:14.5px; margin-top:6px; line-height:1.35; color:#fff;}
   .post-info .hashtags{ color:#cfe8ff; font-weight:600; }
+  .post-info .tag-chip{ cursor:pointer; pointer-events:auto; }
+  .post-info .tag-chip:active{ opacity:.6; }
   .friend-like-tag{ font-size:12.5px; font-weight:600; color:#e8d8ff; margin-top:5px; display:flex; align-items:center; gap:5px; }
   .friend-like-tag::before{ content:"❤️"; font-size:11px; }
   .music-row{ display:flex; align-items:center; gap:6px; margin-top:8px; color:#fff; font-size:13px; overflow:hidden; white-space:nowrap; max-width:230px;}
@@ -408,6 +410,14 @@
   #searchView .chat-header{ gap:10px; }
   #searchInput{ flex:1; background:var(--panel-2); border:none; border-radius:20px; padding:10px 16px; color:var(--text); font-size:15px; outline:none; }
   #searchHint{ padding:60px 30px; text-align:center; color:var(--text-faint); font-size:14px; line-height:1.5; }
+  .discover-wrap{ padding:22px 16px 10px; }
+  .discover-title{ font-size:13px; font-weight:700; color:var(--text-dim); margin-bottom:12px; text-transform:uppercase; letter-spacing:.3px; }
+  .discover-chips{ display:flex; flex-wrap:wrap; gap:9px; }
+  .discover-chip{
+    background:var(--panel-2); border:1px solid var(--border); color:var(--text);
+    font-size:13.5px; font-weight:700; padding:9px 15px; border-radius:20px; cursor:pointer;
+  }
+  .discover-chip:active{ opacity:.6; }
   .block-row{ text-align:center; padding:14px 0 6px; font-size:13px; color:var(--heart); cursor:pointer; }
   .private-gate{ display:flex; flex-direction:column; align-items:center; text-align:center; padding:70px 30px; color:var(--text-faint);}
   .private-gate svg{ width:40px; height:40px; margin-bottom:14px; opacity:.7;}
@@ -1009,15 +1019,15 @@
         <div class="ob-policy-block" style="margin-top:14px;display:flex;flex-direction:column;gap:11px;text-align:left;">
           <label class="ob-policy-row" style="display:flex;align-items:flex-start;gap:9px;font-size:12.5px;color:var(--text-dim);line-height:1.45;cursor:pointer;">
             <input type="checkbox" id="obAcceptTerms" style="margin-top:2px;flex-shrink:0;width:16px;height:16px;accent-color:var(--accent,#8b5cf6);">
-            <span><span id="obPolicyTermsLink" style="color:var(--accent,#8b5cf6);font-weight:700;text-decoration:underline;">Kullanım Şartları</span>'nı okudum, kabul ediyorum.</span>
+            <span><span id="obPolicyTermsLink" style="color:var(--accent,#8b5cf6);font-weight:700;text-decoration:underline;">Kullanım Şartları</span><span id="obPolicyTermsSuffix">'nı okudum, kabul ediyorum.</span></span>
           </label>
           <label class="ob-policy-row" style="display:flex;align-items:flex-start;gap:9px;font-size:12.5px;color:var(--text-dim);line-height:1.45;cursor:pointer;">
             <input type="checkbox" id="obAcceptPrivacy" style="margin-top:2px;flex-shrink:0;width:16px;height:16px;accent-color:var(--accent,#8b5cf6);">
-            <span><span id="obPolicyPrivacyLink" style="color:var(--accent,#8b5cf6);font-weight:700;text-decoration:underline;">Gizlilik Politikası</span>'nı okudum, kabul ediyorum.</span>
+            <span><span id="obPolicyPrivacyLink" style="color:var(--accent,#8b5cf6);font-weight:700;text-decoration:underline;">Gizlilik Politikası</span><span id="obPolicyPrivacySuffix">'nı okudum, kabul ediyorum.</span></span>
           </label>
           <label class="ob-policy-row" style="display:flex;align-items:flex-start;gap:9px;font-size:12.5px;color:var(--text-dim);line-height:1.45;cursor:pointer;">
             <input type="checkbox" id="obAcceptCommunity" style="margin-top:2px;flex-shrink:0;width:16px;height:16px;accent-color:var(--accent,#8b5cf6);">
-            <span><span id="obPolicyCommunityLink" style="color:var(--accent,#8b5cf6);font-weight:700;text-decoration:underline;">Topluluk Kuralları</span>'nı okudum, kabul ediyorum.</span>
+            <span><span id="obPolicyCommunityLink" style="color:var(--accent,#8b5cf6);font-weight:700;text-decoration:underline;">Topluluk Kuralları</span><span id="obPolicyCommunitySuffix">'nı okudum, kabul ediyorum.</span></span>
           </label>
         </div>
         <div class="ob-error" id="obError"></div>
@@ -1119,11 +1129,9 @@
     <div id="searchView">
       <div class="chat-header">
         <button id="searchBack"></button>
-        <input id="searchInput" placeholder="Kullanıcı adı ara..." autocomplete="off">
+        <input id="searchInput" placeholder="Kullanıcı adı veya #hashtag ara..." autocomplete="off">
       </div>
-      <div class="panel-scroll" id="searchResultsScroll">
-        <div id="searchHint">Birini bulmak için kullanıcı adını yaz</div>
-      </div>
+      <div class="panel-scroll" id="searchResultsScroll"></div>
     </div>
 
     <div id="callView">
@@ -1175,7 +1183,7 @@
     <div class="sheet-head"><span id="commentCount">0 yorum</span><button id="closeComments">✕</button></div>
     <div class="comments-list" id="commentsList"></div>
     <div class="comment-input-row">
-      <button class="gift-plus-btn" id="openGiftBtn" title="Hediye Gönder"></button>
+      <!-- Hediye gönderme kaldırıldı — kullanıcı isteği üzerine. -->
       <input id="commentInput" placeholder="Yorum ekle...">
       <button id="sendComment"></button>
     </div>
@@ -1871,7 +1879,8 @@ const STRINGS = {
     obWelcomeTitle:"Glowo'ya Hoşgeldin! ✨", obWelcomeSub:"Kısa videolar paylaş, arkadaşlarını keşfet ve eğlenceye katıl. Başlamak için birkaç bilgiye ihtiyacımız var.", obCreateBtn:"Hesap Oluştur", obLoginBtn:"Giriş Yap", obCreateTitle:"Hesabını Oluştur", obCreateSub:"Hesabın gerçek bir hesap — şifrenle başka bir cihazdan da giriş yapabilirsin", obFieldName:"Ad Soyad", obPhName:"Adını yaz", obFieldUsername:"Kullanıcı Adı", obPhUsername:"kullaniciadi", obFieldBirthdate:"Doğum Tarihi", obFieldPassword:"Şifre", obPhPasswordMin:"En az 6 karakter", obFieldPassword2:"Şifre (Tekrar)", obPhPasswordAgain:"Şifreni tekrar yaz", obFieldCaptcha:"Güvenlik Doğrulaması", obPhCaptcha:"Sonucu yaz", obJoinBtn:"Glowo'ya Katıl", obHaveAccountQ:"Zaten hesabın var mı?", obLoginTitle:"Giriş Yap", obLoginSub:"Kullanıcı adın ve şifrenle hesabına gir", obFieldUserOrEmail:"Kullanıcı Adı veya E-posta", obPhPasswordLogin:"Şifren", obForgotPassword:"Şifreni mi unuttun?", obNoAccountQ:"Hesabın yok mu?", obRegisterLinkText:"Kayıt Ol",
     followBtn:"Takip Et", followingBtn:"Takip Ediliyor", requestSentBtn:"İstek Gönderildi", saveBtn:"Kaydet",
     liveLabel:"CANLI", yourStoryLabel:"Hikayen", feedFriendsLiked:"Arkadaşların Beğendi",
-    friendsEmptyText:"Bekleyen takip isteğin yok. Hesabını gizli yaparsan, seni takip etmek isteyenlerin istekleri burada görünür. Yeni insanları bulmak için sağ üstteki arama simgesini kullan. 🔍"
+    friendsEmptyText:"Bekleyen takip isteğin yok. Hesabını gizli yaparsan, seni takip etmek isteyenlerin istekleri burada görünür. Yeni insanları bulmak için sağ üstteki arama simgesini kullan. 🔍",
+    policyAcceptSuffix:"'nı okudum, kabul ediyorum."
   },
   en: {
     navHome:"Home", navFriends:"Friends", navInbox:"Inbox", navProfile:"Profile",
@@ -1912,43 +1921,50 @@ const STRINGS = {
     obWelcomeTitle:"Welcome to Glowo! ✨", obWelcomeSub:"Share short videos, discover friends and join the fun. We need a few details to get started.", obCreateBtn:"Create Account", obLoginBtn:"Log In", obCreateTitle:"Create Your Account", obCreateSub:"Your account is a real account — you can log in from another device with your password", obFieldName:"Full Name", obPhName:"Enter your name", obFieldUsername:"Username", obPhUsername:"username", obFieldBirthdate:"Date of Birth", obFieldPassword:"Password", obPhPasswordMin:"At least 6 characters", obFieldPassword2:"Password (Repeat)", obPhPasswordAgain:"Re-enter your password", obFieldCaptcha:"Security Check", obPhCaptcha:"Enter the result", obJoinBtn:"Join Glowo", obHaveAccountQ:"Already have an account?", obLoginTitle:"Log In", obLoginSub:"Sign in with your username and password", obFieldUserOrEmail:"Username or Email", obPhPasswordLogin:"Your password", obForgotPassword:"Forgot your password?", obNoAccountQ:"Don't have an account?", obRegisterLinkText:"Sign Up",
     followBtn:"Follow", followingBtn:"Following", requestSentBtn:"Request Sent", saveBtn:"Save",
     liveLabel:"LIVE", yourStoryLabel:"Your Story", feedFriendsLiked:"Liked by Friends",
-    friendsEmptyText:"You have no pending follow requests. If you make your account private, requests from people who want to follow you will appear here. Use the search icon in the top right to find new people. 🔍"
+    friendsEmptyText:"You have no pending follow requests. If you make your account private, requests from people who want to follow you will appear here. Use the search icon in the top right to find new people. 🔍",
+    policyAcceptSuffix:" — I've read and accept this."
   },
   es: {
     navHome:"Inicio", navFriends:"Amigos", navInbox:"Buzón", navProfile:"Perfil", feedFollowing:"Siguiendo", feedForYou:"Para ti", panelFriendsTitle:"Solicitudes de seguimiento", panelInboxTitle:"Buzón", panelProfileTitle:"Perfil", settingsTitle:"Ajustes", commentPlaceholder:"Añade un comentario...", liveCommentPlaceholder:"Escribe un comentario...", commentCount:(n)=>`${n} comentario${n===1?"":"s"}`, giftPanelTitle:"Enviar regalo", giftBalanceLabel:"Tu saldo", giftBalanceUnit:"Monedas", storyComposeTitle:"Crear historia", storyMaxReached:"Puedes tener hasta 3 historias a la vez. Elimina una para añadir otra.", glowoLiveTitle:"Mejores donantes de GlowoLive", secAccount:"Cuenta", rowEditProfile:"Editar perfil", rowEditProfileSub:"Nombre, usuario, biografía, fecha de nacimiento", secPermissions:"Permisos", rowMic:"Acceso al micrófono", rowMicSub:"Necesario para videollamadas, llamadas y transmisiones en vivo", rowCam:"Acceso a la cámara", rowCamSub:"Necesario para grabar video, videollamadas y transmisiones en vivo", secPrivacy:"Privacidad", rowPrivateAccount:"Cuenta privada", rowPrivateAccountSub:"Solo las personas que apruebes pueden ver tus videos", rowAllowComments:"Permitir comentarios", rowAllowCommentsSub:"Todos pueden comentar tus videos", rowDm:"Permiso de mensajes", rowDmSub:"Quién puede enviarte mensajes", dmEveryone:"Todos", dmFollowing:"A quienes sigo", dmNone:"Nadie", secNotif:"Notificaciones", notifLikes:"Me gusta", notifComments:"Comentarios", notifFollows:"Nuevos seguidores", notifMessages:"Mensajes", secAppearance:"Apariencia", rowTheme:"Tema", rowThemeSub:"Apariencia oscura o clara", themeDark:"Oscuro", themeLight:"Claro", secPlayback:"Reproducción", rowAutoplay:"Reproducción automática", rowAutoplaySub:"Los videos comienzan solos en el feed", rowDataSaver:"Ahorro de datos", rowDataSaverSub:"Subir videos en menor calidad", rowLang:"Idioma", langTr:"Türkçe", langEn:"English", secSecurity:"Seguridad", rowChangePassword:"Cambiar contraseña", rowChangePasswordSub:"Actualiza la contraseña de tu cuenta", secOther:"Otro", rowHelp:"Ayuda y soporte", rowAbout:"Acerca de Glowo", rowAboutSub:(v)=>`Versión ${v}`, rowLogout:"Cerrar sesión", rowDelete:"Eliminar cuenta", toastSaved:"Guardado", toastLangSaved:"Preferencia de idioma guardada", logoutTitle:"Cerrar sesión", logoutText:"¿Seguro que quieres cerrar sesión? Tendrás que crear una cuenta de nuevo para volver a entrar.", deleteTitle:"Eliminar cuenta", deleteText:"Esta acción no se puede deshacer. Toda la información de tu perfil se eliminará de este dispositivo.", cpTitle:"Cambiar contraseña", cpDesc:"Verifica tu contraseña actual antes de cambiarla.", cpCurrent:"Contraseña actual", cpNew:"Nueva contraseña", cpConfirm:"Nueva contraseña (repetir)", cpSubmit:"Actualizar contraseña", cpCancel:"Cancelar", cpSuccess:"Contraseña actualizada", cpErrWrong:"La contraseña actual es incorrecta", cpErrWeak:"La nueva contraseña es muy débil (mínimo 6 caracteres)", cpErrMismatch:"Las nuevas contraseñas no coinciden", cpErrTooMany:"Demasiados intentos, inténtalo de nuevo en un momento", cpErrGeneric:"No se pudo actualizar la contraseña, inténtalo de nuevo", cpErrEmpty:"Completa todos los campos", obWelcomeTitle:"¡Bienvenido a Glowo! ✨", obWelcomeSub:"Comparte videos cortos, descubre amigos y únete a la diversión. Necesitamos algunos datos para empezar.", obCreateBtn:"Crear cuenta", obLoginBtn:"Iniciar sesión", obCreateTitle:"Crea tu cuenta", obCreateSub:"Tu cuenta es una cuenta real — puedes iniciar sesión desde otro dispositivo con tu contraseña", obFieldName:"Nombre completo", obPhName:"Escribe tu nombre", obFieldUsername:"Nombre de usuario", obPhUsername:"usuario", obFieldBirthdate:"Fecha de nacimiento", obFieldPassword:"Contraseña", obPhPasswordMin:"Al menos 6 caracteres", obFieldPassword2:"Contraseña (repetir)", obPhPasswordAgain:"Vuelve a escribir tu contraseña", obFieldCaptcha:"Verificación de seguridad", obPhCaptcha:"Escribe el resultado", obJoinBtn:"Unirme a Glowo", obHaveAccountQ:"¿Ya tienes una cuenta?", obLoginTitle:"Iniciar sesión", obLoginSub:"Entra con tu usuario y contraseña", obFieldUserOrEmail:"Usuario o correo electrónico", obPhPasswordLogin:"Tu contraseña", obForgotPassword:"¿Olvidaste tu contraseña?", obNoAccountQ:"¿No tienes cuenta?", obRegisterLinkText:"Regístrate",
     followBtn:"Seguir", followingBtn:"Siguiendo", requestSentBtn:"Solicitud enviada", saveBtn:"Guardar",
     liveLabel:"EN VIVO", yourStoryLabel:"Tu historia", feedFriendsLiked:"Que le gustó a tus amigos",
-    friendsEmptyText:"No tienes solicitudes de seguimiento pendientes. Si haces tu cuenta privada, las solicitudes de quienes quieran seguirte aparecerán aquí. Usa el icono de búsqueda arriba a la derecha para encontrar nuevas personas. 🔍"
+    friendsEmptyText:"No tienes solicitudes de seguimiento pendientes. Si haces tu cuenta privada, las solicitudes de quienes quieran seguirte aparecerán aquí. Usa el icono de búsqueda arriba a la derecha para encontrar nuevas personas. 🔍",
+    policyAcceptSuffix:" — lo he leído y lo acepto."
   },
   de: {
     navHome:"Startseite", navFriends:"Freunde", navInbox:"Posteingang", navProfile:"Profil", feedFollowing:"Gefolgt", feedForYou:"Für dich", panelFriendsTitle:"Folgeanfragen", panelInboxTitle:"Posteingang", panelProfileTitle:"Profil", settingsTitle:"Einstellungen", commentPlaceholder:"Kommentar hinzufügen...", liveCommentPlaceholder:"Kommentar schreiben...", commentCount:(n)=>`${n} Kommentar${n===1?"":"e"}`, giftPanelTitle:"Geschenk senden", giftBalanceLabel:"Dein Guthaben", giftBalanceUnit:"Münzen", storyComposeTitle:"Story erstellen", storyMaxReached:"Du kannst maximal 3 Storys gleichzeitig haben. Lösche eine, um eine neue hinzuzufügen.", glowoLiveTitle:"GlowoLive Top-Spender", secAccount:"Konto", rowEditProfile:"Profil bearbeiten", rowEditProfileSub:"Name, Benutzername, Biografie, Geburtsdatum", secPermissions:"Berechtigungen", rowMic:"Mikrofonzugriff", rowMicSub:"Erforderlich für Videoanrufe, Anrufe und Livestreams", rowCam:"Kamerazugriff", rowCamSub:"Erforderlich zum Aufnehmen von Videos, für Videoanrufe und Livestreams", secPrivacy:"Privatsphäre", rowPrivateAccount:"Privates Konto", rowPrivateAccountSub:"Nur von dir bestätigte Personen können deine Videos sehen", rowAllowComments:"Kommentare zulassen", rowAllowCommentsSub:"Jeder kann deine Videos kommentieren", rowDm:"Nachrichtenberechtigung", rowDmSub:"Wer dir Nachrichten senden kann", dmEveryone:"Jeder", dmFollowing:"Nur wem ich folge", dmNone:"Niemand", secNotif:"Benachrichtigungen", notifLikes:"Gefällt mir", notifComments:"Kommentare", notifFollows:"Neue Follower", notifMessages:"Nachrichten", secAppearance:"Darstellung", rowTheme:"Design", rowThemeSub:"Dunkles oder helles Erscheinungsbild", themeDark:"Dunkel", themeLight:"Hell", secPlayback:"Wiedergabe", rowAutoplay:"Automatische Wiedergabe", rowAutoplaySub:"Videos starten automatisch im Feed", rowDataSaver:"Datensparmodus", rowDataSaverSub:"Videos in niedrigerer Qualität hochladen", rowLang:"Sprache", langTr:"Türkçe", langEn:"English", secSecurity:"Sicherheit", rowChangePassword:"Passwort ändern", rowChangePasswordSub:"Aktualisiere dein Kontopasswort", secOther:"Sonstiges", rowHelp:"Hilfe und Support", rowAbout:"Über Glowo", rowAboutSub:(v)=>`Version ${v}`, rowLogout:"Abmelden", rowDelete:"Konto löschen", toastSaved:"Gespeichert", toastLangSaved:"Sprachpräferenz gespeichert", logoutTitle:"Abmelden", logoutText:"Möchtest du dich wirklich abmelden? Du musst ein neues Konto erstellen, um wieder reinzukommen.", deleteTitle:"Konto löschen", deleteText:"Diese Aktion kann nicht rückgängig gemacht werden. Alle Profildaten werden von diesem Gerät entfernt.", cpTitle:"Passwort ändern", cpDesc:"Bestätige zuerst dein aktuelles Passwort, um es zu ändern.", cpCurrent:"Aktuelles Passwort", cpNew:"Neues Passwort", cpConfirm:"Neues Passwort (wiederholen)", cpSubmit:"Passwort aktualisieren", cpCancel:"Abbrechen", cpSuccess:"Passwort aktualisiert", cpErrWrong:"Aktuelles Passwort ist falsch", cpErrWeak:"Neues Passwort ist zu schwach (mind. 6 Zeichen)", cpErrMismatch:"Neue Passwörter stimmen nicht überein", cpErrTooMany:"Zu viele Versuche, versuche es gleich noch einmal", cpErrGeneric:"Passwort konnte nicht aktualisiert werden, versuche es erneut", cpErrEmpty:"Fülle alle Felder aus", obWelcomeTitle:"Willkommen bei Glowo! ✨", obWelcomeSub:"Teile kurze Videos, entdecke Freunde und mach mit. Wir brauchen ein paar Angaben, um loszulegen.", obCreateBtn:"Konto erstellen", obLoginBtn:"Anmelden", obCreateTitle:"Erstelle dein Konto", obCreateSub:"Dein Konto ist ein echtes Konto — du kannst dich mit deinem Passwort von einem anderen Gerät aus anmelden", obFieldName:"Vollständiger Name", obPhName:"Gib deinen Namen ein", obFieldUsername:"Benutzername", obPhUsername:"benutzername", obFieldBirthdate:"Geburtsdatum", obFieldPassword:"Passwort", obPhPasswordMin:"Mindestens 6 Zeichen", obFieldPassword2:"Passwort (wiederholen)", obPhPasswordAgain:"Passwort erneut eingeben", obFieldCaptcha:"Sicherheitsüberprüfung", obPhCaptcha:"Ergebnis eingeben", obJoinBtn:"Glowo beitreten", obHaveAccountQ:"Hast du schon ein Konto?", obLoginTitle:"Anmelden", obLoginSub:"Melde dich mit Benutzername und Passwort an", obFieldUserOrEmail:"Benutzername oder E-Mail", obPhPasswordLogin:"Dein Passwort", obForgotPassword:"Passwort vergessen?", obNoAccountQ:"Noch kein Konto?", obRegisterLinkText:"Registrieren",
     followBtn:"Folgen", followingBtn:"Gefolgt", requestSentBtn:"Anfrage gesendet", saveBtn:"Speichern",
     liveLabel:"LIVE", yourStoryLabel:"Deine Story", feedFriendsLiked:"Von Freunden gefällt",
-    friendsEmptyText:"Du hast keine ausstehenden Folgeanfragen. Wenn du dein Konto privat machst, erscheinen hier Anfragen von Leuten, die dir folgen möchten. Nutze das Suchsymbol oben rechts, um neue Leute zu finden. 🔍"
+    friendsEmptyText:"Du hast keine ausstehenden Folgeanfragen. Wenn du dein Konto privat machst, erscheinen hier Anfragen von Leuten, die dir folgen möchten. Nutze das Suchsymbol oben rechts, um neue Leute zu finden. 🔍",
+    policyAcceptSuffix:" – ich habe das gelesen und stimme zu."
   },
   fr: {
     navHome:"Accueil", navFriends:"Amis", navInbox:"Messagerie", navProfile:"Profil", feedFollowing:"Abonnements", feedForYou:"Pour toi", panelFriendsTitle:"Demandes d'abonnement", panelInboxTitle:"Messagerie", panelProfileTitle:"Profil", settingsTitle:"Paramètres", commentPlaceholder:"Ajouter un commentaire...", liveCommentPlaceholder:"Écrire un commentaire...", commentCount:(n)=>`${n} commentaire${n===1?"":"s"}`, giftPanelTitle:"Envoyer un cadeau", giftBalanceLabel:"Ton solde", giftBalanceUnit:"Jetons", storyComposeTitle:"Créer une story", storyMaxReached:"Tu peux avoir jusqu'à 3 stories à la fois. Supprimes-en une pour en ajouter une nouvelle.", glowoLiveTitle:"Meilleurs donateurs GlowoLive", secAccount:"Compte", rowEditProfile:"Modifier le profil", rowEditProfileSub:"Nom, nom d'utilisateur, bio, date de naissance", secPermissions:"Autorisations", rowMic:"Accès au microphone", rowMicSub:"Nécessaire pour les appels vidéo, les appels et les lives", rowCam:"Accès à la caméra", rowCamSub:"Nécessaire pour filmer, les appels vidéo et les lives", secPrivacy:"Confidentialité", rowPrivateAccount:"Compte privé", rowPrivateAccountSub:"Seules les personnes que tu approuves peuvent voir tes vidéos", rowAllowComments:"Autoriser les commentaires", rowAllowCommentsSub:"Tout le monde peut commenter tes vidéos", rowDm:"Autorisation des messages", rowDmSub:"Qui peut t'envoyer des messages", dmEveryone:"Tout le monde", dmFollowing:"Mes abonnements", dmNone:"Personne", secNotif:"Notifications", notifLikes:"J'aime", notifComments:"Commentaires", notifFollows:"Nouveaux abonnés", notifMessages:"Messages", secAppearance:"Apparence", rowTheme:"Thème", rowThemeSub:"Apparence sombre ou claire", themeDark:"Sombre", themeLight:"Clair", secPlayback:"Lecture", rowAutoplay:"Lecture automatique", rowAutoplaySub:"Les vidéos démarrent automatiquement dans le fil", rowDataSaver:"Économie de données", rowDataSaverSub:"Télécharger les vidéos en qualité réduite", rowLang:"Langue", langTr:"Türkçe", langEn:"English", secSecurity:"Sécurité", rowChangePassword:"Changer le mot de passe", rowChangePasswordSub:"Mets à jour le mot de passe de ton compte", secOther:"Autre", rowHelp:"Aide et support", rowAbout:"À propos de Glowo", rowAboutSub:(v)=>`Version ${v}`, rowLogout:"Se déconnecter", rowDelete:"Supprimer le compte", toastSaved:"Enregistré", toastLangSaved:"Préférence de langue enregistrée", logoutTitle:"Se déconnecter", logoutText:"Es-tu sûr de vouloir te déconnecter ? Tu devras créer un compte pour revenir.", deleteTitle:"Supprimer le compte", deleteText:"Cette action est irréversible. Toutes les infos de ton profil seront supprimées de cet appareil.", cpTitle:"Changer le mot de passe", cpDesc:"Vérifie d'abord ton mot de passe actuel pour le changer.", cpCurrent:"Mot de passe actuel", cpNew:"Nouveau mot de passe", cpConfirm:"Nouveau mot de passe (confirmer)", cpSubmit:"Mettre à jour le mot de passe", cpCancel:"Annuler", cpSuccess:"Mot de passe mis à jour", cpErrWrong:"Le mot de passe actuel est incorrect", cpErrWeak:"Le nouveau mot de passe est trop faible (6 caractères min.)", cpErrMismatch:"Les nouveaux mots de passe ne correspondent pas", cpErrTooMany:"Trop de tentatives, réessaie dans un instant", cpErrGeneric:"Impossible de mettre à jour le mot de passe, réessaie", cpErrEmpty:"Remplis tous les champs", obWelcomeTitle:"Bienvenue sur Glowo ! ✨", obWelcomeSub:"Partage des vidéos courtes, découvre des amis et rejoins l'aventure. Il nous faut quelques informations pour commencer.", obCreateBtn:"Créer un compte", obLoginBtn:"Se connecter", obCreateTitle:"Crée ton compte", obCreateSub:"Ton compte est un vrai compte — tu peux te connecter depuis un autre appareil avec ton mot de passe", obFieldName:"Nom complet", obPhName:"Écris ton nom", obFieldUsername:"Nom d'utilisateur", obPhUsername:"nomdutilisateur", obFieldBirthdate:"Date de naissance", obFieldPassword:"Mot de passe", obPhPasswordMin:"6 caractères minimum", obFieldPassword2:"Mot de passe (répéter)", obPhPasswordAgain:"Réécris ton mot de passe", obFieldCaptcha:"Vérification de sécurité", obPhCaptcha:"Écris le résultat", obJoinBtn:"Rejoindre Glowo", obHaveAccountQ:"Tu as déjà un compte ?", obLoginTitle:"Se connecter", obLoginSub:"Connecte-toi avec ton nom d'utilisateur et ton mot de passe", obFieldUserOrEmail:"Nom d'utilisateur ou e-mail", obPhPasswordLogin:"Ton mot de passe", obForgotPassword:"Mot de passe oublié ?", obNoAccountQ:"Pas encore de compte ?", obRegisterLinkText:"S'inscrire",
     followBtn:"Suivre", followingBtn:"Suivi(e)", requestSentBtn:"Demande envoyée", saveBtn:"Enregistrer",
     liveLabel:"LIVE", yourStoryLabel:"Ta story", feedFriendsLiked:"Aimé par tes amis",
-    friendsEmptyText:"Tu n'as aucune demande d'abonnement en attente. Si tu rends ton compte privé, les demandes des personnes qui veulent te suivre apparaîtront ici. Utilise l'icône de recherche en haut à droite pour trouver de nouvelles personnes. 🔍"
+    friendsEmptyText:"Tu n'as aucune demande d'abonnement en attente. Si tu rends ton compte privé, les demandes des personnes qui veulent te suivre apparaîtront ici. Utilise l'icône de recherche en haut à droite pour trouver de nouvelles personnes. 🔍",
+    policyAcceptSuffix:" – je l'ai lu et j'accepte."
   },
   ar: {
     navHome:"الرئيسية", navFriends:"الأصدقاء", navInbox:"الرسائل", navProfile:"الملف الشخصي", feedFollowing:"متابَعون", feedForYou:"لأجلك", panelFriendsTitle:"طلبات المتابعة", panelInboxTitle:"الرسائل", panelProfileTitle:"الملف الشخصي", settingsTitle:"الإعدادات", commentPlaceholder:"أضف تعليقًا...", liveCommentPlaceholder:"اكتب تعليقًا...", commentCount:(n)=>`${n} تعليق`, giftPanelTitle:"إرسال هدية", giftBalanceLabel:"رصيدك", giftBalanceUnit:"عملات", storyComposeTitle:"إنشاء قصة", storyMaxReached:"يمكنك نشر 3 قصص كحد أقصى في نفس الوقت. احذف واحدة لإضافة قصة جديدة.", glowoLiveTitle:"أكبر داعمي Glowo Live", secAccount:"الحساب", rowEditProfile:"تعديل الملف الشخصي", rowEditProfileSub:"الاسم، اسم المستخدم، النبذة، تاريخ الميلاد", secPermissions:"الأذونات", rowMic:"إذن الميكروفون", rowMicSub:"مطلوب للمكالمات الصوتية والمرئية والبث المباشر", rowCam:"إذن الكاميرا", rowCamSub:"مطلوب لتصوير الفيديو والمكالمات المرئية والبث المباشر", secPrivacy:"الخصوصية", rowPrivateAccount:"حساب خاص", rowPrivateAccountSub:"فقط الأشخاص الذين توافق عليهم يمكنهم رؤية مقاطعك", rowAllowComments:"السماح بالتعليقات", rowAllowCommentsSub:"يمكن للجميع التعليق على مقاطعك", rowDm:"إذن الرسائل", rowDmSub:"من يمكنه إرسال رسائل إليك", dmEveryone:"الجميع", dmFollowing:"من أتابعهم", dmNone:"لا أحد", secNotif:"الإشعارات", notifLikes:"الإعجابات", notifComments:"التعليقات", notifFollows:"متابعون جدد", notifMessages:"الرسائل", secAppearance:"المظهر", rowTheme:"السمة", rowThemeSub:"مظهر داكن أو فاتح", themeDark:"داكن", themeLight:"فاتح", secPlayback:"التشغيل", rowAutoplay:"تشغيل تلقائي", rowAutoplaySub:"تبدأ الفيديوهات تلقائيًا في القائمة", rowDataSaver:"توفير البيانات", rowDataSaverSub:"رفع الفيديوهات بجودة أقل", rowLang:"اللغة", langTr:"Türkçe", langEn:"English", secSecurity:"الأمان", rowChangePassword:"تغيير كلمة المرور", rowChangePasswordSub:"تحديث كلمة مرور حسابك", secOther:"أخرى", rowHelp:"المساعدة والدعم", rowAbout:"عن Glowo", rowAboutSub:(v)=>`الإصدار ${v}`, rowLogout:"تسجيل الخروج", rowDelete:"حذف الحساب", toastSaved:"تم الحفظ", toastLangSaved:"تم حفظ تفضيل اللغة", logoutTitle:"تسجيل الخروج", logoutText:"هل أنت متأكد أنك تريد تسجيل الخروج؟ ستحتاج لإنشاء حساب جديد للدخول مرة أخرى.", deleteTitle:"حذف الحساب", deleteText:"لا يمكن التراجع عن هذا الإجراء. ستتم إزالة جميع معلومات ملفك الشخصي من هذا الجهاز.", cpTitle:"تغيير كلمة المرور", cpDesc:"تحقق من كلمة مرورك الحالية أولاً لتغييرها.", cpCurrent:"كلمة المرور الحالية", cpNew:"كلمة المرور الجديدة", cpConfirm:"كلمة المرور الجديدة (تأكيد)", cpSubmit:"تحديث كلمة المرور", cpCancel:"إلغاء", cpSuccess:"تم تحديث كلمة المرور", cpErrWrong:"كلمة المرور الحالية غير صحيحة", cpErrWeak:"كلمة المرور الجديدة ضعيفة جدًا (6 أحرف على الأقل)", cpErrMismatch:"كلمتا المرور الجديدتان غير متطابقتين", cpErrTooMany:"محاولات كثيرة جدًا، حاول مرة أخرى بعد قليل", cpErrGeneric:"تعذر تحديث كلمة المرور، حاول مرة أخرى", cpErrEmpty:"املأ جميع الحقول", obWelcomeTitle:"مرحبًا بك في Glowo! ✨", obWelcomeSub:"شارك مقاطع فيديو قصيرة، اكتشف أصدقاء وانضم للمرح. نحتاج بعض المعلومات للبدء.", obCreateBtn:"إنشاء حساب", obLoginBtn:"تسجيل الدخول", obCreateTitle:"أنشئ حسابك", obCreateSub:"حسابك حساب حقيقي — يمكنك تسجيل الدخول من جهاز آخر باستخدام كلمة المرور", obFieldName:"الاسم الكامل", obPhName:"اكتب اسمك", obFieldUsername:"اسم المستخدم", obPhUsername:"اسم المستخدم", obFieldBirthdate:"تاريخ الميلاد", obFieldPassword:"كلمة المرور", obPhPasswordMin:"6 أحرف على الأقل", obFieldPassword2:"كلمة المرور (تكرار)", obPhPasswordAgain:"أعد كتابة كلمة المرور", obFieldCaptcha:"التحقق الأمني", obPhCaptcha:"اكتب الناتج", obJoinBtn:"انضم إلى Glowo", obHaveAccountQ:"لديك حساب بالفعل؟", obLoginTitle:"تسجيل الدخول", obLoginSub:"سجّل الدخول باسم المستخدم وكلمة المرور", obFieldUserOrEmail:"اسم المستخدم أو البريد الإلكتروني", obPhPasswordLogin:"كلمة المرور", obForgotPassword:"نسيت كلمة المرور؟", obNoAccountQ:"ليس لديك حساب؟", obRegisterLinkText:"إنشاء حساب",
     followBtn:"متابعة", followingBtn:"تتم المتابعة", requestSentBtn:"تم إرسال الطلب", saveBtn:"حفظ",
     liveLabel:"مباشر", yourStoryLabel:"قصتك", feedFriendsLiked:"أعجب أصدقاءك",
-    friendsEmptyText:"ليس لديك طلبات متابعة معلّقة. إذا جعلت حسابك خاصًا، ستظهر هنا طلبات الأشخاص الذين يريدون متابعتك. استخدم أيقونة البحث أعلى اليمين للعثور على أشخاص جدد. 🔍"
+    friendsEmptyText:"ليس لديك طلبات متابعة معلّقة. إذا جعلت حسابك خاصًا، ستظهر هنا طلبات الأشخاص الذين يريدون متابعتك. استخدم أيقونة البحث أعلى اليمين للعثور على أشخاص جدد. 🔍",
+    policyAcceptSuffix:"، قرأت هذا وأوافق عليه."
   },
   ru: {
     navHome:"Главная", navFriends:"Друзья", navInbox:"Входящие", navProfile:"Профиль", feedFollowing:"Подписки", feedForYou:"Для тебя", panelFriendsTitle:"Запросы на подписку", panelInboxTitle:"Входящие", panelProfileTitle:"Профиль", settingsTitle:"Настройки", commentPlaceholder:"Добавить комментарий...", liveCommentPlaceholder:"Написать комментарий...", commentCount:(n)=>`${n} коммент.`, giftPanelTitle:"Отправить подарок", giftBalanceLabel:"Твой баланс", giftBalanceUnit:"Монеты", storyComposeTitle:"Создать историю", storyMaxReached:"Можно хранить до 3 историй одновременно. Удали одну, чтобы добавить новую.", glowoLiveTitle:"Топ дарителей GlowoLive", secAccount:"Аккаунт", rowEditProfile:"Редактировать профиль", rowEditProfileSub:"Имя, имя пользователя, биография, дата рождения", secPermissions:"Разрешения", rowMic:"Доступ к микрофону", rowMicSub:"Нужен для видеозвонков, звонков и прямых трансляций", rowCam:"Доступ к камере", rowCamSub:"Нужен для съёмки видео, видеозвонков и прямых трансляций", secPrivacy:"Конфиденциальность", rowPrivateAccount:"Закрытый аккаунт", rowPrivateAccountSub:"Только одобренные тобой люди видят твои видео", rowAllowComments:"Разрешить комментарии", rowAllowCommentsSub:"Любой может комментировать твои видео", rowDm:"Разрешение на сообщения", rowDmSub:"Кто может писать тебе сообщения", dmEveryone:"Все", dmFollowing:"Те, на кого я подписан(а)", dmNone:"Никто", secNotif:"Уведомления", notifLikes:"Лайки", notifComments:"Комментарии", notifFollows:"Новые подписчики", notifMessages:"Сообщения", secAppearance:"Внешний вид", rowTheme:"Тема", rowThemeSub:"Тёмное или светлое оформление", themeDark:"Тёмная", themeLight:"Светлая", secPlayback:"Воспроизведение", rowAutoplay:"Автовоспроизведение", rowAutoplaySub:"Видео запускаются автоматически в ленте", rowDataSaver:"Экономия трафика", rowDataSaverSub:"Загружать видео в более низком качестве", rowLang:"Язык", langTr:"Türkçe", langEn:"English", secSecurity:"Безопасность", rowChangePassword:"Сменить пароль", rowChangePasswordSub:"Обнови пароль своего аккаунта", secOther:"Другое", rowHelp:"Помощь и поддержка", rowAbout:"О Glowo", rowAboutSub:(v)=>`Версия ${v}`, rowLogout:"Выйти", rowDelete:"Удалить аккаунт", toastSaved:"Сохранено", toastLangSaved:"Языковые настройки сохранены", logoutTitle:"Выйти", logoutText:"Точно хочешь выйти? Чтобы вернуться, нужно будет заново создать аккаунт.", deleteTitle:"Удалить аккаунт", deleteText:"Это действие необратимо. Вся информация профиля будет удалена с этого устройства.", cpTitle:"Сменить пароль", cpDesc:"Сначала подтверди текущий пароль, чтобы изменить его.", cpCurrent:"Текущий пароль", cpNew:"Новый пароль", cpConfirm:"Новый пароль (ещё раз)", cpSubmit:"Обновить пароль", cpCancel:"Отмена", cpSuccess:"Пароль обновлён", cpErrWrong:"Текущий пароль неверен", cpErrWeak:"Новый пароль слишком слабый (минимум 6 символов)", cpErrMismatch:"Новые пароли не совпадают", cpErrTooMany:"Слишком много попыток, попробуй снова чуть позже", cpErrGeneric:"Не удалось обновить пароль, попробуй снова", cpErrEmpty:"Заполни все поля", obWelcomeTitle:"Добро пожаловать в Glowo! ✨", obWelcomeSub:"Делись короткими видео, находи друзей и присоединяйся к веселью. Нам нужно немного информации, чтобы начать.", obCreateBtn:"Создать аккаунт", obLoginBtn:"Войти", obCreateTitle:"Создай свой аккаунт", obCreateSub:"Твой аккаунт настоящий — ты можешь войти с другого устройства с помощью пароля", obFieldName:"Полное имя", obPhName:"Введи своё имя", obFieldUsername:"Имя пользователя", obPhUsername:"имяпользователя", obFieldBirthdate:"Дата рождения", obFieldPassword:"Пароль", obPhPasswordMin:"Минимум 6 символов", obFieldPassword2:"Пароль (ещё раз)", obPhPasswordAgain:"Введи пароль ещё раз", obFieldCaptcha:"Проверка безопасности", obPhCaptcha:"Введи результат", obJoinBtn:"Присоединиться к Glowo", obHaveAccountQ:"Уже есть аккаунт?", obLoginTitle:"Войти", obLoginSub:"Войди с именем пользователя и паролем", obFieldUserOrEmail:"Имя пользователя или email", obPhPasswordLogin:"Твой пароль", obForgotPassword:"Забыл(а) пароль?", obNoAccountQ:"Нет аккаунта?", obRegisterLinkText:"Зарегистрироваться",
     followBtn:"Подписаться", followingBtn:"Вы подписаны", requestSentBtn:"Запрос отправлен", saveBtn:"Сохранить",
     liveLabel:"ЭФИР", yourStoryLabel:"Твоя история", feedFriendsLiked:"Понравилось друзьям",
-    friendsEmptyText:"У тебя нет ожидающих запросов на подписку. Если сделаешь аккаунт закрытым, здесь будут появляться запросы от тех, кто хочет на тебя подписаться. Используй значок поиска в правом верхнем углу, чтобы найти новых людей. 🔍"
+    friendsEmptyText:"У тебя нет ожидающих запросов на подписку. Если сделаешь аккаунт закрытым, здесь будут появляться запросы от тех, кто хочет на тебя подписаться. Используй значок поиска в правом верхнем углу, чтобы найти новых людей. 🔍",
+    policyAcceptSuffix:" — я прочитал(а) и принимаю это."
   },
   pt: {
     navHome:"Início", navFriends:"Amigos", navInbox:"Caixa de entrada", navProfile:"Perfil", feedFollowing:"Seguindo", feedForYou:"Para você", panelFriendsTitle:"Solicitações de seguidor", panelInboxTitle:"Caixa de entrada", panelProfileTitle:"Perfil", settingsTitle:"Configurações", commentPlaceholder:"Adicionar comentário...", liveCommentPlaceholder:"Escrever um comentário...", commentCount:(n)=>`${n} comentário${n===1?"":"s"}`, giftPanelTitle:"Enviar presente", giftBalanceLabel:"Seu saldo", giftBalanceUnit:"Moedas", storyComposeTitle:"Criar story", storyMaxReached:"Você pode ter até 3 stories ao mesmo tempo. Apague um para adicionar um novo.", glowoLiveTitle:"Maiores doadores do GlowoLive", secAccount:"Conta", rowEditProfile:"Editar perfil", rowEditProfileSub:"Nome, usuário, biografia, data de nascimento", secPermissions:"Permissões", rowMic:"Acesso ao microfone", rowMicSub:"Necessário para chamadas de vídeo, chamadas e transmissões ao vivo", rowCam:"Acesso à câmera", rowCamSub:"Necessário para gravar vídeo, chamadas de vídeo e transmissões ao vivo", secPrivacy:"Privacidade", rowPrivateAccount:"Conta privada", rowPrivateAccountSub:"Somente pessoas aprovadas por você podem ver seus vídeos", rowAllowComments:"Permitir comentários", rowAllowCommentsSub:"Todos podem comentar nos seus vídeos", rowDm:"Permissão de mensagens", rowDmSub:"Quem pode te enviar mensagens", dmEveryone:"Todos", dmFollowing:"Quem eu sigo", dmNone:"Ninguém", secNotif:"Notificações", notifLikes:"Curtidas", notifComments:"Comentários", notifFollows:"Novos seguidores", notifMessages:"Mensagens", secAppearance:"Aparência", rowTheme:"Tema", rowThemeSub:"Aparência escura ou clara", themeDark:"Escuro", themeLight:"Claro", secPlayback:"Reprodução", rowAutoplay:"Reprodução automática", rowAutoplaySub:"Os vídeos começam sozinhos no feed", rowDataSaver:"Economia de dados", rowDataSaverSub:"Enviar vídeos em qualidade menor", rowLang:"Idioma", langTr:"Türkçe", langEn:"English", secSecurity:"Segurança", rowChangePassword:"Alterar senha", rowChangePasswordSub:"Atualize a senha da sua conta", secOther:"Outro", rowHelp:"Ajuda e suporte", rowAbout:"Sobre o Glowo", rowAboutSub:(v)=>`Versão ${v}`, rowLogout:"Sair", rowDelete:"Excluir conta", toastSaved:"Salvo", toastLangSaved:"Preferência de idioma salva", logoutTitle:"Sair", logoutText:"Tem certeza que quer sair? Você precisará criar uma conta novamente para entrar de novo.", deleteTitle:"Excluir conta", deleteText:"Esta ação não pode ser desfeita. Todas as informações do seu perfil serão removidas deste dispositivo.", cpTitle:"Alterar senha", cpDesc:"Verifique sua senha atual primeiro para alterá-la.", cpCurrent:"Senha atual", cpNew:"Nova senha", cpConfirm:"Nova senha (confirmar)", cpSubmit:"Atualizar senha", cpCancel:"Cancelar", cpSuccess:"Senha atualizada", cpErrWrong:"Senha atual incorreta", cpErrWeak:"Nova senha muito fraca (mínimo de 6 caracteres)", cpErrMismatch:"As novas senhas não coincidem", cpErrTooMany:"Muitas tentativas, tente novamente em instantes", cpErrGeneric:"Não foi possível atualizar a senha, tente novamente", cpErrEmpty:"Preencha todos os campos", obWelcomeTitle:"Bem-vindo ao Glowo! ✨", obWelcomeSub:"Compartilhe vídeos curtos, descubra amigos e junte-se à diversão. Precisamos de algumas informações para começar.", obCreateBtn:"Criar conta", obLoginBtn:"Entrar", obCreateTitle:"Crie sua conta", obCreateSub:"Sua conta é uma conta real — você pode entrar em outro dispositivo com sua senha", obFieldName:"Nome completo", obPhName:"Digite seu nome", obFieldUsername:"Nome de usuário", obPhUsername:"usuario", obFieldBirthdate:"Data de nascimento", obFieldPassword:"Senha", obPhPasswordMin:"No mínimo 6 caracteres", obFieldPassword2:"Senha (repetir)", obPhPasswordAgain:"Digite a senha novamente", obFieldCaptcha:"Verificação de segurança", obPhCaptcha:"Digite o resultado", obJoinBtn:"Entrar no Glowo", obHaveAccountQ:"Já tem uma conta?", obLoginTitle:"Entrar", obLoginSub:"Entre com seu usuário e senha", obFieldUserOrEmail:"Usuário ou e-mail", obPhPasswordLogin:"Sua senha", obForgotPassword:"Esqueceu sua senha?", obNoAccountQ:"Não tem conta?", obRegisterLinkText:"Cadastre-se",
     followBtn:"Seguir", followingBtn:"Seguindo", requestSentBtn:"Solicitação enviada", saveBtn:"Salvar",
     liveLabel:"AO VIVO", yourStoryLabel:"Seu story", feedFriendsLiked:"Curtido por amigos",
-    friendsEmptyText:"Você não tem solicitações de seguidor pendentes. Se tornar sua conta privada, as solicitações de quem quiser te seguir aparecerão aqui. Use o ícone de busca no canto superior direito para encontrar novas pessoas. 🔍"
+    friendsEmptyText:"Você não tem solicitações de seguidor pendentes. Se tornar sua conta privada, as solicitações de quem quiser te seguir aparecerão aqui. Use o ícone de busca no canto superior direito para encontrar novas pessoas. 🔍",
+    policyAcceptSuffix:" — li e aceito isto."
   }
 };
 function t(key, ...args){
@@ -2030,6 +2046,17 @@ function applyOnboardingTexts(){
   setText("forgotPasswordLink", t("obForgotPassword"));
   setText("obGoRegisterText", t("obNoAccountQ"));
   setText("obGoRegisterEmphasis", t("obRegisterLinkText"));
+  // Kullanım Şartları / Gizlilik Politikası / Topluluk Kuralları onay kutuları:
+  // link metni POLICY_TEXTS'teki (aynı dildeki) başlıkla, ardındaki "...okudum,
+  // kabul ediyorum" ifadesi de ayrı bir STRINGS anahtarıyla güncelleniyor.
+  const polLang = (state.settings && POLICY_TEXTS[state.settings.language]) ? state.settings.language : "tr";
+  const polTable = POLICY_TEXTS[polLang] || POLICY_TEXTS.tr;
+  setText("obPolicyTermsLink", polTable.terms.title);
+  setText("obPolicyPrivacyLink", polTable.privacy.title);
+  setText("obPolicyCommunityLink", polTable.community.title);
+  setText("obPolicyTermsSuffix", t("policyAcceptSuffix"));
+  setText("obPolicyPrivacySuffix", t("policyAcceptSuffix"));
+  setText("obPolicyCommunitySuffix", t("policyAcceptSuffix"));
 }
 
 /* ===================== DATA ===================== */
@@ -2453,6 +2480,16 @@ function videoThumbUrlFallback(url){
    resmi artık ayrı bir <img> olarak ekleniyor (bkz. gridCellThumbHtml),
    burada sadece video yoksa/resim hiç yüklenemezse görünecek arka plan rengi
    kalıyor. */
+/* "#funny #cool" gibi düz bir hashtag metnini, her biri ayrı ayrı tıklanabilir
+   (data-act="hashtag") span'lara çevirir — tıklanınca arama ekranı o hashtag
+   için #Keşfet sonuçlarını açar (bkz. openHashtagSearch()). */
+function hashtagsHtml(tagsString){
+  if(!tagsString) return "";
+  return tagsString.split(/\s+/).filter(Boolean).map(tag=>{
+    const clean = tag.replace(/^#/,"");
+    return `<span class="tag-chip" data-act="hashtag" data-tag="${escapeHtml(clean)}">#${escapeHtml(clean)}</span>`;
+  }).join(" ");
+}
 function gridCellStyle(p){
   return `background:${p.color};${p.videoURL?"cursor:pointer;":""}`;
 }
@@ -2605,7 +2642,7 @@ function postNode(p){
     <div class="post-body">
       <div class="post-info">
         <div class="uname">@${p.user}${p.founderPost?`<span class="founder-mini" title="Kurucu">${ICONS.crown}</span>`:""}${verifiedTickHtml(p.uid, isOwnPost)}${isOwnPost?"":`<span class="follow-chip ${p.following?'following':''}" data-act="follow">${p.following?t('followingBtn'):(pendingSentRequests.has(p.uid)?t('requestSentBtn'):t('followBtn'))}</span>`}</div>
-        <div class="caption">${p.caption} <span class="hashtags">${p.tags}</span></div>
+        <div class="caption">${p.caption} <span class="hashtags">${hashtagsHtml(p.tags)}</span></div>
         ${friendLikeTagHtml(p)}
         <div class="music-row">${ICONS.play.replace('viewBox="0 0 24 24"','viewBox="0 0 24 24" width="14" height="14"')}<span class="marquee">${p.music} &nbsp;&nbsp;•&nbsp;&nbsp; ${p.music}</span></div>
       </div>
@@ -2804,7 +2841,7 @@ function patchPostNode(el, p){
     unameEl.innerHTML = `@${p.user}${p.founderPost?`<span class="founder-mini" title="Kurucu">${ICONS.crown}</span>`:""}${verifiedTickHtml(p.uid, isOwnPost)}${isOwnPost?"":`<span class="follow-chip ${p.following?'following':''}" data-act="follow">${p.following?t('followingBtn'):(pendingSentRequests.has(p.uid)?t('requestSentBtn'):t('followBtn'))}</span>`}`;
   }
   const captionEl = el.querySelector(".caption");
-  if(captionEl) captionEl.innerHTML = `${p.caption} <span class="hashtags">${p.tags}</span>`;
+  if(captionEl) captionEl.innerHTML = `${p.caption} <span class="hashtags">${hashtagsHtml(p.tags)}</span>`;
   const existingLikeTag = el.querySelector(".friend-like-tag");
   const likeTagLabel = state.feedFilter === "friends" ? friendLikersLabel(p) : "";
   if(likeTagLabel){
@@ -3065,6 +3102,20 @@ async function uploadFileToAzure(file, extension, timeoutMs){
   const url = `${AZURE_STORAGE_BASE_URL}/${blobName}?${AZURE_STORAGE_SAS}`;
   const controller = new AbortController();
   const timeoutId = setTimeout(()=> controller.abort(), timeoutMs || 120000);
+  // iOS'ta (Capacitor/WKWebView) fetch()'in body'sine doğrudan bir File/Blob
+  // nesnesi verildiğinde, özellikle büyük dosyalarda, WKWebView bazen isteği
+  // ağa hiç göndermeden "Load failed" hatasıyla başarısız oluyor (bilinen bir
+  // WebKit/WKWebView kısıtlaması). Dosyayı önce ham ArrayBuffer'a çevirip onu
+  // göndermek bu sorunu büyük ölçüde çözüyor. Not: "Load failed" / "Failed to
+  // fetch" isteğin AZURE'A HİÇ ULAŞMADIĞI anlamına da gelebilir — bu genelde
+  // Azure Storage hesabında CORS kuralı tanımlı olmamasından kaynaklanır
+  // (bkz. Storage account > Resource sharing (CORS) > Blob service).
+  let body;
+  try{
+    body = await file.arrayBuffer();
+  }catch(_readErr){
+    body = file; // arrayBuffer() başarısız olursa eski yönteme geri dön
+  }
   let res;
   try{
     res = await fetch(url, {
@@ -3073,12 +3124,15 @@ async function uploadFileToAzure(file, extension, timeoutMs){
         "x-ms-blob-type": "BlockBlob",
         "Content-Type": (file && file.type) || "application/octet-stream"
       },
-      body: file,
+      body,
       signal: controller.signal
     });
   }catch(fetchErr){
     if(fetchErr && fetchErr.name === "AbortError"){
       throw new Error("Yükleme çok uzun sürdü ve zaman aşımına uğradı. İnternet bağlantını kontrol edip tekrar dene (dosya çok büyükse daha kısa/küçük bir dosya dene).");
+    }
+    if(fetchErr && /load failed|failed to fetch|network/i.test(fetchErr.message || "")){
+      throw new Error("Dosya sunucuya ulaştırılamadı (" + fetchErr.message + "). İnternet bağlantını kontrol et; sorun devam ederse Azure Storage hesabının CORS ayarları eksik olabilir.");
     }
     throw fetchErr;
   }finally{
@@ -3208,6 +3262,8 @@ function onPostActionClick(e){
     openComments(p.id);
   } else if(act==="more"){
     openPostMoreSheet(p);
+  } else if(act==="hashtag"){
+    openHashtagSearch(btn.dataset.tag);
   }
 }
 feedEl.addEventListener("click", onPostActionClick);
@@ -3655,8 +3711,8 @@ function renderGiftGrid(){
     });
   });
 }
-document.getElementById("openGiftBtn").innerHTML = ICONS.plus;
-document.getElementById("openGiftBtn").addEventListener("click", openGiftPanel);
+// openGiftBtn kaldırıldı (kullanıcı isteği üzerine hediye gönderme kapatıldı);
+// panel artık hiçbir yerden açılamıyor, bu yüzden o düğmeye bağlı satırlar da kaldırıldı.
 document.getElementById("closeGift").addEventListener("click", closeGiftPanel);
 document.getElementById("giftOverlay").addEventListener("click", (e)=>{ if(e.target.id==="giftOverlay") closeGiftPanel(); });
 
@@ -4847,26 +4903,109 @@ ICONS["comment"] = ICONS.comment;
    bulmanın tek yolu burada, kullanıcı adıyla arama yapmak. Firestore'da
    tam metin arama olmadığı için "başlangıcı eşleşen" (prefix) bir sorgu
    kullanıyoruz: username alanı aranan harflerle başlayan hesapları getirir. */
+/* #Keşfet: aranacak bir şey yokken gösterilen, hızlıca dokunulabilir hashtag
+   önerileri. Gerçek "trend" hesaplaması (en çok kullanılan hashtag'leri
+   Firestore'dan çekmek) ekstra bir sorgu/okuma gerektirir; şimdilik sabit,
+   makul bir öneri listesi yeterli — istenirse ileride gerçek trend verisiyle
+   değiştirilebilir. */
+const DISCOVER_SUGGESTED_TAGS = ["glowo","keşfet","komedi","dans","müzik","günlük"];
+function renderSearchEmptyState(){
+  document.getElementById("searchResultsScroll").innerHTML = `
+    <div id="searchHint">Birini bulmak için kullanıcı adını, bir video bulmak için #hashtag yaz</div>
+    <div class="discover-wrap">
+      <div class="discover-title">#Keşfet</div>
+      <div class="discover-chips">
+        ${DISCOVER_SUGGESTED_TAGS.map(tg=>`<span class="discover-chip" data-tag="${escapeHtml(tg)}">#${escapeHtml(tg)}</span>`).join("")}
+      </div>
+    </div>`;
+  document.querySelectorAll(".discover-chip").forEach(chip=>{
+    chip.addEventListener("click", ()=>{
+      document.getElementById("searchInput").value = "#" + chip.dataset.tag;
+      searchHashtag(chip.dataset.tag);
+    });
+  });
+}
 document.getElementById("searchBack").innerHTML = ICONS.back;
 document.getElementById("searchBtn").addEventListener("click", ()=>{
   document.getElementById("searchView").classList.add("show");
   document.getElementById("searchInput").value = "";
-  document.getElementById("searchResultsScroll").innerHTML = `<div id="searchHint">Birini bulmak için kullanıcı adını yaz</div>`;
+  renderSearchEmptyState();
   setTimeout(()=> document.getElementById("searchInput").focus(), 150);
 });
 document.getElementById("searchBack").addEventListener("click", ()=>{
   document.getElementById("searchView").classList.remove("show");
 });
+// Başka bir yerden (bir paylaşımdaki hashtag'e dokununca, ya da #Keşfet
+// önerisinden) doğrudan bir hashtag araması açmak için.
+function openHashtagSearch(tag){
+  document.getElementById("searchView").classList.add("show");
+  document.getElementById("searchInput").value = "#" + tag;
+  searchHashtag(tag);
+}
 let searchDebounce = null;
 document.getElementById("searchInput").addEventListener("input", (e)=>{
-  const term = e.target.value.trim().toLowerCase().replace(/^@+/,"");
+  const raw = e.target.value.trim();
   clearTimeout(searchDebounce);
-  if(!term){
-    document.getElementById("searchResultsScroll").innerHTML = `<div id="searchHint">Birini bulmak için kullanıcı adını yaz</div>`;
+  if(!raw){
+    renderSearchEmptyState();
     return;
   }
+  if(raw.startsWith("#")){
+    const tag = raw.slice(1).trim().toLowerCase();
+    if(!tag){ renderSearchEmptyState(); return; }
+    searchDebounce = setTimeout(()=> searchHashtag(tag), 300);
+    return;
+  }
+  const term = raw.toLowerCase().replace(/^@+/,"");
   searchDebounce = setTimeout(()=> searchUsers(term), 300);
 });
+/* #Keşfet / hashtag arama: tags düz bir metin olduğu için (ör. "#glowo
+   #komedi") Firestore'da alt-dize araması yapılamıyor — bu yüzden
+   paylaşım sırasında ayrıca yazılan tagsArray (küçük harf, #'siz dizi)
+   alanı üzerinden array-contains ile arıyoruz. ÖNEMLİ: bilerek orderBy
+   eklemedik — array-contains + ayrı bir alanda orderBy, Firestore'da
+   özel bir composite index kurulmasını gerektirir ve bu index kurulana
+   kadar sorgu hataya düşerdi. Bunun yerine sonuçları normal sırayla
+   çekip EN SONDA istemci tarafında (JS içinde) tarihe göre sıralıyoruz. */
+async function searchHashtag(tag){
+  const el = document.getElementById("searchResultsScroll");
+  el.innerHTML = `<div id="searchHint">Aranıyor...</div>`;
+  try{
+    const snap = await db.collection("posts")
+      .where("tagsArray", "array-contains", tag)
+      .limit(60).get();
+    let results = snap.docs.map(d=>({id:d.id, ...d.data()}));
+    results.sort((a,b)=>{
+      const am = a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0;
+      const bm = b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0;
+      return bm - am;
+    });
+    if(results.length===0){
+      el.innerHTML = `<div id="searchHint">#${escapeHtml(tag)} ile paylaşılmış video bulunamadı</div>`;
+      return;
+    }
+    el.innerHTML = `
+      <div class="discover-wrap" style="padding-bottom:0;">
+        <div class="discover-title">#${escapeHtml(tag)} · ${results.length} video</div>
+      </div>
+      <div class="pgrid" id="hashtagGrid"></div>`;
+    const grid = document.getElementById("hashtagGrid");
+    grid.innerHTML = results.map(p=>`
+      <div class="cell" data-id="${p.id}" style="${gridCellStyle(p)}">
+        ${gridCellThumbHtml(p)}
+        <div class="plays">${ICONS.play.replace('viewBox="0 0 24 24"','viewBox="0 0 24 24" width="12" height="12"')} ${fmt(p.likes||0)}</div>
+      </div>`).join("");
+    grid.querySelectorAll(".cell").forEach(cell=>{
+      cell.addEventListener("click", ()=>{
+        const post = results.find(p=>String(p.id)===cell.dataset.id);
+        if(post && post.videoURL) openVideoViewer(post);
+      });
+    });
+  }catch(e){
+    console.error("hashtag arama hatası", e);
+    el.innerHTML = `<div id="searchHint">Arama sırasında bir hata oluştu</div>`;
+  }
+}
 async function searchUsers(term){
   const el = document.getElementById("searchResultsScroll");
   el.innerHTML = `<div id="searchHint">Aranıyor...</div>`;
@@ -5350,6 +5489,15 @@ document.getElementById("submitPost").addEventListener("click", async ()=>{
   const caption = document.getElementById("captionInput").value.trim() || "Yeni video 🎬";
   if(containsBlockedContent(caption)){ toast("Açıklama uygun olmayan bir ifade içeriyor, paylaşım engellendi"); autoBanForContentFilter("video açıklaması"); return; }
   const tagsMatch = caption.match(/#\w+/g);
+  // Hashtag/#Keşfet arama özelliği için: "tags" (eskisi gibi, ekranda gösterilecek
+  // düz metin) yanında bir de "tagsArray" tutuyoruz (küçük harf, # işaretsiz,
+  // örn. ["glowo","komedi"]) — Firestore'da array-contains ile arama yapabilmek
+  // için düz bir metin alanında (tags) alt-dize araması YAPILAMIYOR, bu yüzden
+  // ayrı bir dizi alan gerekiyor. Eski paylaşımlarda bu alan olmayacağı için
+  // hashtag araması sadece BUNDAN SONRA paylaşılan videolarda çalışır.
+  const tagsArray = tagsMatch
+    ? [...new Set(tagsMatch.map(t=> t.slice(1).toLowerCase()))]
+    : ["glowo"];
   const textOverlays = pendingTextOverlays.slice();
   // Videonun ÜZERİNE eklenen yazılar da kontrol ediliyor — videonun kendi
   // görüntüsünü (pikselleri) bu istemci tarafı kodla analiz edemiyoruz
@@ -5379,6 +5527,7 @@ document.getElementById("submitPost").addEventListener("click", async ()=>{
       avatarPhoto: state.profile.avatarPhoto || null,
       caption: caption.replace(/#\w+/g,"").trim() || "Yeni video 🎬",
       tags: tagsMatch ? tagsMatch.join(" ") : "#glowo",
+      tagsArray,
       music: "Orijinal Ses - " + state.profile.user.replace("@",""),
       likes: 0, likedBy: [], shares: 0, comments: [],
       videoURL,
@@ -6025,8 +6174,12 @@ document.getElementById("obCaptchaRefresh").addEventListener("click", generateCa
 
 /* Kayıt sırasında gösterilen Kullanım Şartları / Gizlilik Politikası /
    Topluluk Kuralları metinleri. Bunlar Yusuf için taslak olarak yazılmıştır;
-   gerçek bir yayın öncesi bir avukata gösterilmesi tavsiye edilir. */
+   gerçek bir yayın öncesi bir avukata gösterilmesi tavsiye edilir.
+   Artık dil koduna göre AYRI metinler var (bkz. POLICY_TEXTS[lang]) — uygulamanın
+   geri kalanıyla aynı mantık: t()'nin kullandığı state.settings.language kodu. */
+const POLICY_LOCALE = { tr:"tr-TR", en:"en-US", es:"es-ES", de:"de-DE", fr:"fr-FR", ar:"ar-SA", ru:"ru-RU", pt:"pt-PT" };
 const POLICY_TEXTS = {
+tr: {
   terms: {
     title: "Kullanım Şartları",
     body: `Son güncelleme: ${new Date().toLocaleDateString("tr-TR")}
@@ -6126,9 +6279,719 @@ Kurallara aykırı içerik gördüğünde ilgili gönderi, yorum veya hesabı "�
 
 Bu kurallar, herkesin Glowo'yu güvenle kullanabilmesi için vardır — birlikte daha iyi bir topluluk oluşturalım. ✨`
   }
+},
+en: {
+  terms: {
+    title: "Terms of Use",
+    body: `Last updated: ${new Date().toLocaleDateString("en-US")}
+
+1. Acceptance
+By downloading, creating an account on, or using Glowo (the "App"), you agree to these Terms of Use. If you do not agree, you must not use the App.
+
+2. Age Requirement
+You must be at least 13 years old to use Glowo. If you are under 18, you may only use the App with the consent and supervision of a parent or guardian.
+
+3. Your Account
+You are responsible for the accuracy of the information you provide when registering. Do not share your password with anyone; you are responsible for everything that happens on your account. If you notice suspicious activity, change your password immediately.
+
+4. Content and Conduct Rules
+You are responsible for the videos, photos, comments and messages you upload to the App. You may not post content that is illegal, hateful, harassing, violent, sexual (content involving minors is strictly forbidden under all circumstances and will be reported to the relevant authorities when detected), infringes someone else's copyright, or is spam. See the Community Guidelines for details.
+
+5. Tokens and Gifts
+The in-app token and gift system is entirely virtual, cannot be purchased with real money, and cannot be converted into real money or any other value. Tokens may only be used inside the App for the features it offers; they have no cash value and are non-refundable.
+
+6. Use of Your Content
+You retain ownership of the content you post. However, you grant us a worldwide, non-exclusive, royalty-free license to store, display and make your content available to other users on the App.
+
+7. Suspension or Deletion of Your Account
+If we determine that you have violated these Terms, we may warn, temporarily restrict, or permanently close your account. Accounts that have not logged in for 30 days may be deleted to free up space; you are separately notified of this during registration and when opening the App.
+
+8. Limitation of Liability
+The App is provided "as is". We do not guarantee it will operate uninterrupted or error-free. To the extent permitted by law, we are not liable for indirect damages arising from your use of the App.
+
+9. Changes
+We may update these Terms from time to time. We will try to notify you within the App of significant changes. Continuing to use the App after an update means you accept the new terms.
+
+10. Contact
+You can reach us with questions through the support/complaint channels inside the App.
+
+Note: This text is a draft and does not constitute legal advice.`
+  },
+  privacy: {
+    title: "Privacy Policy",
+    body: `Last updated: ${new Date().toLocaleDateString("en-US")}
+
+1. Information We Collect
+When you create an account, we collect your name, username, date of birth and password (your password is stored securely, not in a way we can read). While you use the App, we also process content such as the videos, photos, comments and messages you post, the people you follow/who follow you, and your token/gift transactions. Device and usage information (such as app version and general error/performance logs) may also be collected automatically.
+
+2. How We Use Your Information
+We use this information to create and manage your account, operate the App's core features (feed, messaging, notifications, token/gift system), maintain security, prevent abuse, and improve the App. We do not sell your information to third parties for marketing purposes.
+
+3. Where Your Data Is Stored
+Your data is stored on the servers of our infrastructure provider, Firebase (Google). This provider is subject to its own security and data protection standards.
+
+4. Sharing With Other Users
+Your profile, username, the posts you share, and (depending on your privacy setting) your follower/following counts may be seen by other users. Turning on the private account setting restricts the visibility of your content. Your messages are only shared between the parties of the relevant conversation.
+
+5. Children's Privacy
+Glowo is not designed for users under 13, and we do not knowingly collect data from this age group. We close any account we learn belongs to someone under 13.
+
+6. Your Rights
+You can view and update your account information inside the App, and request deletion of your account. When you delete your account, associated data is removed from our systems within a reasonable period (except where legally required to retain it).
+
+7. Data Security
+We take reasonable technical and administrative measures to protect your data. However, remember that no transmission over the internet is 100% secure.
+
+8. Changes
+We may update this Policy from time to time; we will notify you of significant changes inside the App.
+
+9. Contact
+You can reach us with privacy-related questions through the support channels inside the App.
+
+Note: This text is a draft and does not constitute legal advice; it is recommended that a lawyer review it before any public release.`
+  },
+  community: {
+    title: "Community Guidelines",
+    body: `Glowo aims to be a community where everyone feels safe. We expect you to follow these rules on this platform:
+
+1. Be Respectful
+Hate speech, harassment and bullying based on race, ethnicity, gender, sexual orientation, religion, disability or age are strictly forbidden.
+
+2. Child Safety — Zero Tolerance
+No content that targets, exploits or sexualizes minors is allowed under any circumstances. Any such content results in the account being closed immediately and permanently, and is reported to the relevant authorities where required.
+
+3. Violence and Dangerous Content
+Content that glorifies or encourages real violence, shows it in graphic detail, or promotes self-harm/suicide is forbidden.
+
+4. Sexual Content
+Explicit sexual content and nudity may not be posted.
+
+5. Fraud and Fake Accounts
+Impersonating someone else, creating fake identities, abusing the token/gift system (e.g. trying to accumulate tokens with fake accounts), or attempting to defraud other users is forbidden.
+
+6. Spam
+Posting repetitive, irrelevant or misleading content/comments/messages (spam) is forbidden.
+
+7. Copyright
+Only upload content you own or have permission to share. Do not post someone else's copyrighted content without permission.
+
+8. Reporting and Enforcement
+If you see content that violates these rules, you can report the relevant post, comment or account using the "Report" feature. Accounts found in violation receive a warning, have the content removed, or are temporarily restricted or permanently closed depending on the severity. If you believe your account was restricted unfairly, you can appeal through the support channels.
+
+These rules exist so everyone can use Glowo safely — let's build a better community together. ✨`
+  }
+},
+es: {
+  terms: {
+    title: "Términos de Uso",
+    body: `Última actualización: ${new Date().toLocaleDateString("es-ES")}
+
+1. Aceptación
+Al descargar, crear una cuenta o usar Glowo (la "Aplicación"), aceptas estos Términos de Uso. Si no los aceptas, no debes usar la Aplicación.
+
+2. Edad Mínima
+Debes tener al menos 13 años para usar Glowo. Si eres menor de 18 años, solo debes usar la Aplicación con el consentimiento y la supervisión de un padre o tutor.
+
+3. Tu Cuenta
+Eres responsable de que la información que proporcionas al registrarte sea correcta. No compartas tu contraseña con nadie; eres responsable de todo lo que ocurra en tu cuenta. Si notas un acceso sospechoso, cambia tu contraseña de inmediato.
+
+4. Reglas de Contenido y Conducta
+Eres responsable de los videos, fotos, comentarios y mensajes que subas a la Aplicación. No puedes publicar contenido ilegal, de odio, acosador, violento, sexual (el contenido que involucre a menores está estrictamente prohibido en todos los casos y será reportado a las autoridades competentes al detectarse), que infrinja los derechos de autor de otra persona, o que sea spam. Consulta las Normas de la Comunidad para más detalles.
+
+5. Monedas y Regalos
+El sistema de monedas y regalos dentro de la Aplicación es totalmente virtual, no se compra con dinero real y no puede convertirse en dinero real ni en ningún otro valor. Las monedas solo pueden usarse dentro de la Aplicación para las funciones que ofrece; no tienen valor en efectivo y no son reembolsables.
+
+6. Uso de tu Contenido
+Conservas la propiedad del contenido que publicas. Sin embargo, nos concedes una licencia mundial, no exclusiva y libre de regalías para almacenar, mostrar y poner tu contenido a disposición de otros usuarios en la Aplicación.
+
+7. Suspensión o Eliminación de tu Cuenta
+Si determinamos que has infringido estos Términos, podemos advertirte, restringir temporalmente o cerrar permanentemente tu cuenta. Las cuentas sin inicio de sesión durante 30 días pueden eliminarse para liberar espacio; se te informará de esto por separado durante el registro y al abrir la Aplicación.
+
+8. Limitación de Responsabilidad
+La Aplicación se ofrece "tal cual". No garantizamos que funcione de forma ininterrumpida o sin errores. En la medida permitida por la ley, no somos responsables de los daños indirectos derivados del uso de la Aplicación.
+
+9. Cambios
+Podemos actualizar estos Términos periódicamente. Intentaremos notificarte los cambios importantes dentro de la Aplicación. Si sigues usando la Aplicación después de una actualización, se entiende que aceptas los nuevos términos.
+
+10. Contacto
+Puedes enviarnos tus preguntas a través de los canales de soporte/quejas dentro de la Aplicación.
+
+Nota: Este texto es un borrador y no constituye asesoramiento legal.`
+  },
+  privacy: {
+    title: "Política de Privacidad",
+    body: `Última actualización: ${new Date().toLocaleDateString("es-ES")}
+
+1. Información que Recopilamos
+Al crear una cuenta, recopilamos tu nombre, nombre de usuario, fecha de nacimiento y contraseña (tu contraseña se almacena de forma segura, no de una manera que podamos leer). Mientras usas la Aplicación, también procesamos contenido como los videos, fotos, comentarios y mensajes que publicas, las personas que sigues/te siguen, y tus transacciones de monedas/regalos. También se puede recopilar automáticamente información del dispositivo y de uso (como la versión de la aplicación y registros generales de errores/rendimiento).
+
+2. Cómo Usamos tu Información
+Usamos esta información para crear y gestionar tu cuenta, operar las funciones principales de la Aplicación (feed, mensajería, notificaciones, sistema de monedas/regalos), mantener la seguridad, prevenir el abuso y mejorar la Aplicación. No vendemos tu información a terceros con fines de marketing.
+
+3. Dónde se Almacenan tus Datos
+Tus datos se almacenan en los servidores de nuestro proveedor de infraestructura, Firebase (Google). Este proveedor está sujeto a sus propios estándares de seguridad y protección de datos.
+
+4. Compartir con Otros Usuarios
+Tu perfil, nombre de usuario, las publicaciones que compartes y (según tu configuración de privacidad) tu número de seguidores/seguidos pueden ser vistos por otros usuarios. Activar la configuración de cuenta privada restringe la visibilidad de tu contenido. Tus mensajes solo se comparten entre las partes de la conversación correspondiente.
+
+5. Privacidad de los Menores
+Glowo no está diseñada para usuarios menores de 13 años y no recopilamos datos de este grupo de edad a sabiendas. Cerramos cualquier cuenta de la que sepamos que pertenece a alguien menor de 13 años.
+
+6. Tus Derechos
+Puedes ver y actualizar la información de tu cuenta dentro de la Aplicación, y solicitar la eliminación de tu cuenta. Al eliminar tu cuenta, los datos asociados se eliminan de nuestros sistemas en un plazo razonable (salvo obligación legal de conservarlos).
+
+7. Seguridad de los Datos
+Tomamos medidas técnicas y administrativas razonables para proteger tus datos. Sin embargo, recuerda que ninguna transmisión por internet es 100% segura.
+
+8. Cambios
+Podemos actualizar esta Política periódicamente; te notificaremos los cambios importantes dentro de la Aplicación.
+
+9. Contacto
+Puedes enviarnos tus preguntas sobre privacidad a través de los canales de soporte dentro de la Aplicación.
+
+Nota: Este texto es un borrador y no constituye asesoramiento legal; se recomienda que un abogado lo revise antes de cualquier publicación pública.`
+  },
+  community: {
+    title: "Normas de la Comunidad",
+    body: `Glowo aspira a ser una comunidad en la que todos se sientan seguros. Esperamos que sigas estas normas en esta plataforma:
+
+1. Sé Respetuoso
+Están estrictamente prohibidos el discurso de odio, el acoso y el bullying basados en raza, etnia, género, orientación sexual, religión, discapacidad o edad.
+
+2. Seguridad Infantil — Tolerancia Cero
+No se permite, bajo ninguna circunstancia, contenido que apunte, explote o sexualice a menores. Dicho contenido provoca el cierre inmediato y permanente de la cuenta, y se reporta a las autoridades competentes cuando corresponda.
+
+3. Violencia y Contenido Peligroso
+Está prohibido el contenido que glorifique o incite a la violencia real, la muestre de forma gráfica, o que promueva la autolesión/el suicidio.
+
+4. Contenido Sexual
+No se puede publicar contenido sexual explícito ni desnudos.
+
+5. Fraude y Cuentas Falsas
+Está prohibido suplantar a otra persona, crear identidades falsas, abusar del sistema de monedas/regalos (p. ej., intentar acumular monedas con cuentas falsas) o intentar estafar a otros usuarios.
+
+6. Spam
+Está prohibido publicar contenido, comentarios o mensajes repetitivos, irrelevantes o engañosos (spam).
+
+7. Derechos de Autor
+Sube únicamente contenido que te pertenezca o que tengas permiso de compartir. No publiques contenido con derechos de autor de otra persona sin permiso.
+
+8. Reportes y Aplicación de las Normas
+Si ves contenido que infringe estas normas, puedes reportar la publicación, el comentario o la cuenta con la función "Reportar". Las cuentas en las que se detecte una infracción reciben una advertencia, se les retira el contenido, o se restringen temporal o permanentemente según la gravedad. Si crees que tu cuenta fue restringida injustamente, puedes apelar a través de los canales de soporte.
+
+Estas normas existen para que todos puedan usar Glowo con seguridad — construyamos juntos una comunidad mejor. ✨`
+  }
+},
+de: {
+  terms: {
+    title: "Nutzungsbedingungen",
+    body: `Zuletzt aktualisiert: ${new Date().toLocaleDateString("de-DE")}
+
+1. Annahme
+Durch das Herunterladen, Erstellen eines Kontos oder die Nutzung von Glowo (die "App") erklärst du dich mit diesen Nutzungsbedingungen einverstanden. Wenn du nicht einverstanden bist, darfst du die App nicht nutzen.
+
+2. Altersgrenze
+Du musst mindestens 13 Jahre alt sein, um Glowo zu nutzen. Bist du unter 18, darfst du die App nur mit Zustimmung und Aufsicht eines Elternteils oder Erziehungsberechtigten nutzen.
+
+3. Dein Konto
+Du bist dafür verantwortlich, dass die bei der Registrierung angegebenen Daten korrekt sind. Teile dein Passwort mit niemandem; du bist für alle Aktivitäten auf deinem Konto verantwortlich. Bemerkst du einen verdächtigen Zugriff, ändere dein Passwort sofort.
+
+4. Inhalts- und Verhaltensregeln
+Du bist für die Videos, Fotos, Kommentare und Nachrichten verantwortlich, die du in die App hochlädst. Du darfst keine Inhalte veröffentlichen, die rechtswidrig, hasserfüllt, belästigend, gewalttätig oder sexuell sind (Inhalte mit Minderjährigen sind unter allen Umständen strikt verboten und werden bei Entdeckung den zuständigen Behörden gemeldet), die das Urheberrecht Dritter verletzen oder Spam darstellen. Details findest du in den Community-Richtlinien.
+
+5. Münzen und Geschenke
+Das In-App-Münz- und Geschenksystem ist vollständig virtuell, kann nicht mit echtem Geld gekauft und nicht in echtes Geld oder einen anderen Wert umgewandelt werden. Münzen können nur innerhalb der App für die angebotenen Funktionen verwendet werden; sie haben keinen Bargeldwert und werden nicht erstattet.
+
+6. Nutzung deiner Inhalte
+Du behältst das Eigentum an den von dir veröffentlichten Inhalten. Du räumst uns jedoch eine weltweite, nicht-exklusive, gebührenfreie Lizenz ein, deine Inhalte in der App zu speichern, anzuzeigen und anderen Nutzern zur Verfügung zu stellen.
+
+7. Sperrung oder Löschung deines Kontos
+Stellen wir einen Verstoß gegen diese Bedingungen fest, können wir dein Konto verwarnen, vorübergehend einschränken oder dauerhaft schließen. Konten, die 30 Tage lang nicht genutzt wurden, können zur Freigabe von Speicherplatz gelöscht werden; darüber wirst du bei der Registrierung und beim Öffnen der App gesondert informiert.
+
+8. Haftungsbeschränkung
+Die App wird "wie besehen" bereitgestellt. Wir garantieren keinen unterbrechungsfreien oder fehlerfreien Betrieb. Soweit gesetzlich zulässig, haften wir nicht für indirekte Schäden, die durch die Nutzung der App entstehen.
+
+9. Änderungen
+Wir können diese Bedingungen von Zeit zu Zeit aktualisieren. Über wesentliche Änderungen informieren wir dich innerhalb der App. Nutzt du die App nach einer Aktualisierung weiter, gelten die neuen Bedingungen als akzeptiert.
+
+10. Kontakt
+Fragen kannst du uns über die Support-/Beschwerdekanäle in der App mitteilen.
+
+Hinweis: Dieser Text ist ein Entwurf und stellt keine Rechtsberatung dar.`
+  },
+  privacy: {
+    title: "Datenschutzerklärung",
+    body: `Zuletzt aktualisiert: ${new Date().toLocaleDateString("de-DE")}
+
+1. Informationen, die wir erheben
+Bei der Kontoerstellung erheben wir deinen Namen, Benutzernamen, dein Geburtsdatum und dein Passwort (dein Passwort wird sicher gespeichert, nicht in für uns lesbarer Form). Während der Nutzung der App verarbeiten wir zudem Inhalte wie die von dir geteilten Videos, Fotos, Kommentare und Nachrichten, die Personen, denen du folgst/die dir folgen, sowie deine Münz-/Geschenktransaktionen. Geräte- und Nutzungsdaten (z. B. App-Version, allgemeine Fehler-/Leistungsprotokolle) können ebenfalls automatisch erhoben werden.
+
+2. Wie wir deine Daten verwenden
+Wir verwenden diese Daten, um dein Konto zu erstellen und zu verwalten, die Kernfunktionen der App (Feed, Messaging, Benachrichtigungen, Münz-/Geschenksystem) zu betreiben, die Sicherheit zu gewährleisten, Missbrauch zu verhindern und die App zu verbessern. Wir verkaufen deine Daten nicht zu Marketingzwecken an Dritte.
+
+3. Speicherort deiner Daten
+Deine Daten werden auf den Servern unseres Infrastrukturanbieters Firebase (Google) gespeichert. Dieser Anbieter unterliegt seinen eigenen Sicherheits- und Datenschutzstandards.
+
+4. Weitergabe an andere Nutzer
+Dein Profil, Benutzername, deine geteilten Beiträge und (je nach Datenschutzeinstellung) deine Follower-/Folgt-Zahlen können von anderen Nutzern eingesehen werden. Aktivierst du die private Kontoeinstellung, wird die Sichtbarkeit deiner Inhalte eingeschränkt. Deine Nachrichten werden nur zwischen den Beteiligten des jeweiligen Chats geteilt.
+
+5. Datenschutz von Kindern
+Glowo ist nicht für Nutzer unter 13 Jahren konzipiert, und wir erheben wissentlich keine Daten dieser Altersgruppe. Konten, von denen wir erfahren, dass sie einer Person unter 13 Jahren gehören, schließen wir.
+
+6. Deine Rechte
+Du kannst deine Kontoinformationen innerhalb der App einsehen und aktualisieren sowie die Löschung deines Kontos beantragen. Nach der Löschung deines Kontos werden zugehörige Daten innerhalb einer angemessenen Frist aus unseren Systemen entfernt (außer bei gesetzlicher Aufbewahrungspflicht).
+
+7. Datensicherheit
+Wir treffen angemessene technische und organisatorische Maßnahmen zum Schutz deiner Daten. Bedenke jedoch, dass keine Übertragung über das Internet zu 100 % sicher ist.
+
+8. Änderungen
+Wir können diese Richtlinie von Zeit zu Zeit aktualisieren; über wesentliche Änderungen informieren wir dich innerhalb der App.
+
+9. Kontakt
+Fragen zum Datenschutz kannst du uns über die Support-Kanäle in der App mitteilen.
+
+Hinweis: Dieser Text ist ein Entwurf und stellt keine Rechtsberatung dar; vor einer öffentlichen Veröffentlichung sollte er von einem Anwalt geprüft werden.`
+  },
+  community: {
+    title: "Community-Richtlinien",
+    body: `Glowo möchte eine Community sein, in der sich alle sicher fühlen. Wir erwarten, dass du dich auf dieser Plattform an folgende Regeln hältst:
+
+1. Sei respektvoll
+Hassrede, Belästigung und Mobbing aufgrund von Herkunft, ethnischer Zugehörigkeit, Geschlecht, sexueller Orientierung, Religion, Behinderung oder Alter sind strengstens untersagt.
+
+2. Schutz von Kindern — Null Toleranz
+Inhalte, die Minderjährige ins Visier nehmen, ausbeuten oder sexualisieren, sind unter keinen Umständen erlaubt. Solche Inhalte führen zur sofortigen und dauerhaften Schließung des Kontos und werden, falls erforderlich, den zuständigen Behörden gemeldet.
+
+3. Gewalt und gefährliche Inhalte
+Inhalte, die reale Gewalt verherrlichen, dazu anstiften oder sie detailliert zeigen, sowie Beiträge, die Selbstverletzung/Suizid fördern, sind untersagt.
+
+4. Sexuelle Inhalte
+Explizite sexuelle Inhalte und Nacktheit dürfen nicht geteilt werden.
+
+5. Betrug und Fake-Konten
+Die Nachahmung anderer Personen, das Erstellen falscher Identitäten, der Missbrauch des Münz-/Geschenksystems (z. B. der Versuch, mit Fake-Konten Münzen anzuhäufen) oder Betrugsversuche gegenüber anderen Nutzern sind untersagt.
+
+6. Spam
+Das Posten sich wiederholender, irrelevanter oder irreführender Inhalte/Kommentare/Nachrichten (Spam) ist untersagt.
+
+7. Urheberrechte
+Lade nur Inhalte hoch, die dir gehören oder zu deren Weitergabe du berechtigt bist. Teile keine urheberrechtlich geschützten Inhalte Dritter ohne Erlaubnis.
+
+8. Meldung und Durchsetzung
+Siehst du Inhalte, die gegen diese Regeln verstoßen, kannst du den betreffenden Beitrag, Kommentar oder das Konto über die Funktion "Melden" anzeigen. Konten mit festgestellten Verstößen erhalten je nach Schweregrad eine Verwarnung, der Inhalt wird entfernt, oder das Konto wird vorübergehend eingeschränkt oder dauerhaft geschlossen. Glaubst du, dein Konto wurde zu Unrecht eingeschränkt, kannst du über die Support-Kanäle Einspruch einlegen.
+
+Diese Regeln sorgen dafür, dass alle Glowo sicher nutzen können — lass uns gemeinsam eine bessere Community aufbauen. ✨`
+  }
+},
+fr: {
+  terms: {
+    title: "Conditions d'Utilisation",
+    body: `Dernière mise à jour : ${new Date().toLocaleDateString("fr-FR")}
+
+1. Acceptation
+En téléchargeant Glowo (l'« Application »), en créant un compte ou en l'utilisant, tu acceptes ces Conditions d'Utilisation. Si tu ne les acceptes pas, tu ne dois pas utiliser l'Application.
+
+2. Âge Minimum
+Tu dois avoir au moins 13 ans pour utiliser Glowo. Si tu as moins de 18 ans, tu ne dois utiliser l'Application qu'avec le consentement et sous la supervision d'un parent ou tuteur.
+
+3. Ton Compte
+Tu es responsable de l'exactitude des informations fournies lors de l'inscription. Ne partage ton mot de passe avec personne ; tu es responsable de tout ce qui se passe sur ton compte. Si tu remarques une connexion suspecte, change immédiatement ton mot de passe.
+
+4. Règles de Contenu et de Conduite
+Tu es responsable des vidéos, photos, commentaires et messages que tu publies sur l'Application. Tu ne peux pas publier de contenu illégal, haineux, harcelant, violent, à caractère sexuel (tout contenu impliquant des mineurs est strictement interdit en toutes circonstances et sera signalé aux autorités compétentes s'il est détecté), portant atteinte aux droits d'auteur d'autrui, ou relevant du spam. Consulte les Règles de la Communauté pour plus de détails.
+
+5. Jetons et Cadeaux
+Le système de jetons et de cadeaux de l'application est entièrement virtuel, ne peut pas être acheté avec de l'argent réel et ne peut être converti en argent réel ni en aucune autre valeur. Les jetons ne peuvent être utilisés que dans l'Application pour les fonctionnalités proposées ; ils n'ont aucune valeur monétaire et ne sont pas remboursables.
+
+6. Utilisation de ton Contenu
+Tu conserves la propriété du contenu que tu publies. Cependant, tu nous accordes une licence mondiale, non exclusive et libre de redevances pour stocker, afficher et mettre ton contenu à la disposition des autres utilisateurs de l'Application.
+
+7. Suspension ou Suppression de ton Compte
+Si nous constatons que tu as enfreint ces Conditions, nous pouvons avertir, restreindre temporairement ou fermer définitivement ton compte. Les comptes sans connexion depuis 30 jours peuvent être supprimés afin de libérer de l'espace ; tu en es informé séparément lors de l'inscription et à l'ouverture de l'Application.
+
+8. Limitation de Responsabilité
+L'Application est fournie « telle quelle ». Nous ne garantissons pas un fonctionnement ininterrompu ou sans erreur. Dans la mesure permise par la loi, nous ne sommes pas responsables des dommages indirects résultant de l'utilisation de l'Application.
+
+9. Modifications
+Nous pouvons mettre à jour ces Conditions de temps à autre. Nous essaierons de t'informer des changements importants au sein de l'Application. Continuer à utiliser l'Application après une mise à jour signifie que tu acceptes les nouvelles conditions.
+
+10. Contact
+Tu peux nous poser tes questions via les canaux d'assistance/de réclamation de l'Application.
+
+Remarque : Ce texte est un brouillon et ne constitue pas un avis juridique.`
+  },
+  privacy: {
+    title: "Politique de Confidentialité",
+    body: `Dernière mise à jour : ${new Date().toLocaleDateString("fr-FR")}
+
+1. Informations que Nous Collectons
+Lors de la création d'un compte, nous collectons ton nom, ton nom d'utilisateur, ta date de naissance et ton mot de passe (ton mot de passe est stocké de manière sécurisée, pas sous une forme que nous pouvons lire). Pendant que tu utilises l'Application, nous traitons également des contenus tels que les vidéos, photos, commentaires et messages que tu publies, les personnes que tu suis/qui te suivent, ainsi que tes transactions de jetons/cadeaux. Des informations sur l'appareil et l'utilisation (comme la version de l'application et des journaux généraux d'erreurs/de performance) peuvent également être collectées automatiquement.
+
+2. Comment Nous Utilisons tes Informations
+Nous utilisons ces informations pour créer et gérer ton compte, faire fonctionner les fonctionnalités principales de l'Application (fil d'actualité, messagerie, notifications, système de jetons/cadeaux), assurer la sécurité, prévenir les abus et améliorer l'Application. Nous ne vendons pas tes informations à des tiers à des fins marketing.
+
+3. Où tes Données sont Stockées
+Tes données sont stockées sur les serveurs de notre fournisseur d'infrastructure, Firebase (Google). Ce fournisseur est soumis à ses propres normes de sécurité et de protection des données.
+
+4. Partage avec d'Autres Utilisateurs
+Ton profil, ton nom d'utilisateur, les publications que tu partages et (selon ton paramètre de confidentialité) ton nombre d'abonnés/abonnements peuvent être vus par d'autres utilisateurs. Activer le paramètre de compte privé restreint la visibilité de ton contenu. Tes messages ne sont partagés qu'entre les parties de la conversation concernée.
+
+5. Confidentialité des Enfants
+Glowo n'est pas conçue pour les utilisateurs de moins de 13 ans, et nous ne collectons pas sciemment de données de cette tranche d'âge. Nous fermons tout compte dont nous apprenons qu'il appartient à une personne de moins de 13 ans.
+
+6. Tes Droits
+Tu peux consulter et mettre à jour les informations de ton compte dans l'Application, et demander la suppression de ton compte. Lorsque tu supprimes ton compte, les données associées sont retirées de nos systèmes dans un délai raisonnable (sauf obligation légale de conservation).
+
+7. Sécurité des Données
+Nous prenons des mesures techniques et administratives raisonnables pour protéger tes données. Cependant, n'oublie pas qu'aucune transmission sur Internet n'est sécurisée à 100 %.
+
+8. Modifications
+Nous pouvons mettre à jour cette Politique de temps à autre ; nous t'informerons des changements importants au sein de l'Application.
+
+9. Contact
+Tu peux nous poser tes questions relatives à la confidentialité via les canaux d'assistance de l'Application.
+
+Remarque : Ce texte est un brouillon et ne constitue pas un avis juridique ; il est recommandé de le faire examiner par un avocat avant toute publication publique.`
+  },
+  community: {
+    title: "Règles de la Communauté",
+    body: `Glowo souhaite être une communauté où chacun se sent en sécurité. Nous attendons de toi que tu respectes les règles suivantes sur cette plateforme :
+
+1. Sois Respectueux
+Les discours de haine, le harcèlement et l'intimidation fondés sur la race, l'origine ethnique, le genre, l'orientation sexuelle, la religion, le handicap ou l'âge sont strictement interdits.
+
+2. Sécurité des Enfants — Tolérance Zéro
+Aucun contenu ciblant, exploitant ou sexualisant des mineurs n'est autorisé, en aucune circonstance. Un tel contenu entraîne la fermeture immédiate et définitive du compte, et est signalé aux autorités compétentes si nécessaire.
+
+3. Violence et Contenu Dangereux
+Le contenu qui glorifie ou encourage la violence réelle, la montre de manière graphique, ou qui promeut l'automutilation/le suicide, est interdit.
+
+4. Contenu Sexuel
+Le contenu sexuel explicite et la nudité ne peuvent pas être publiés.
+
+5. Fraude et Faux Comptes
+Usurper l'identité d'autrui, créer de fausses identités, abuser du système de jetons/cadeaux (par ex. tenter d'accumuler des jetons avec de faux comptes) ou tenter d'escroquer d'autres utilisateurs est interdit.
+
+6. Spam
+La publication de contenus/commentaires/messages répétitifs, hors-sujet ou trompeurs (spam) est interdite.
+
+7. Droits d'Auteur
+Ne publie que du contenu dont tu es propriétaire ou que tu es autorisé à partager. Ne publie pas le contenu protégé par des droits d'auteur d'autrui sans autorisation.
+
+8. Signalement et Application des Règles
+Si tu vois un contenu qui enfreint ces règles, tu peux signaler la publication, le commentaire ou le compte concerné via la fonction « Signaler ». Les comptes dont l'infraction est constatée reçoivent un avertissement, voient leur contenu retiré, ou sont restreints temporairement ou fermés définitivement selon la gravité. Si tu penses que ton compte a été restreint à tort, tu peux faire appel via les canaux d'assistance.
+
+Ces règles existent pour que chacun puisse utiliser Glowo en toute sécurité — construisons ensemble une meilleure communauté. ✨`
+  }
+},
+ru: {
+  terms: {
+    title: "Условия Использования",
+    body: `Последнее обновление: ${new Date().toLocaleDateString("ru-RU")}
+
+1. Принятие условий
+Загружая Glowo («Приложение»), создавая учётную запись или используя его, вы соглашаетесь с настоящими Условиями использования. Если вы не согласны, вы не должны использовать Приложение.
+
+2. Возрастное ограничение
+Для использования Glowo вам должно быть не менее 13 лет. Если вам менее 18 лет, вы можете использовать Приложение только с согласия и под наблюдением родителя или опекуна.
+
+3. Ваш аккаунт
+Вы несёте ответственность за достоверность данных, указанных при регистрации. Не передавайте свой пароль никому; вы несёте ответственность за все действия в вашем аккаунте. Если вы заметили подозрительный вход, немедленно смените пароль.
+
+4. Правила контента и поведения
+Вы несёте ответственность за видео, фото, комментарии и сообщения, которые вы загружаете в Приложение. Запрещено публиковать незаконный, ненавистнический, оскорбительный, жестокий, сексуальный контент (контент с участием несовершеннолетних строго запрещён при любых обстоятельствах и будет передан соответствующим органам при обнаружении), контент, нарушающий авторские права других лиц, а также спам. Подробности см. в Правилах сообщества.
+
+5. Монеты и подарки
+Система монет и подарков внутри приложения полностью виртуальна, не может быть куплена за реальные деньги и не может быть конвертирована в реальные деньги или иную ценность. Монеты можно использовать только внутри Приложения для предлагаемых функций; они не имеют денежной стоимости и не подлежат возврату.
+
+6. Использование вашего контента
+Вы сохраняете право собственности на публикуемый вами контент. Однако вы предоставляете нам всемирную, неисключительную, безвозмездную лицензию на хранение, отображение и предоставление вашего контента другим пользователям Приложения.
+
+7. Приостановка или удаление аккаунта
+Если мы установим, что вы нарушили настоящие Условия, мы можем предупредить вас, временно ограничить или навсегда закрыть ваш аккаунт. Аккаунты, в которые не входили 30 дней, могут быть удалены для освобождения места; об этом вы дополнительно уведомляетесь при регистрации и при открытии Приложения.
+
+8. Ограничение ответственности
+Приложение предоставляется «как есть». Мы не гарантируем его бесперебойную или безошибочную работу. В пределах, разрешённых законом, мы не несём ответственности за косвенный ущерб, возникший в результате использования Приложения.
+
+9. Изменения
+Мы можем время от времени обновлять настоящие Условия. О существенных изменениях мы постараемся уведомить вас внутри Приложения. Продолжая использовать Приложение после обновления, вы соглашаетесь с новыми условиями.
+
+10. Контакты
+Вы можете направить нам вопросы через каналы поддержки/жалоб внутри Приложения.
+
+Примечание: данный текст является черновиком и не является юридической консультацией.`
+  },
+  privacy: {
+    title: "Политика Конфиденциальности",
+    body: `Последнее обновление: ${new Date().toLocaleDateString("ru-RU")}
+
+1. Информация, которую мы собираем
+При создании учётной записи мы собираем ваше имя, имя пользователя, дату рождения и пароль (пароль хранится в защищённом виде, недоступном нам для чтения). Во время использования Приложения мы также обрабатываем такой контент, как публикуемые вами видео, фото, комментарии и сообщения, список тех, на кого вы подписаны/кто подписан на вас, а также ваши операции с монетами/подарками. Также может автоматически собираться информация об устройстве и использовании (например, версия приложения, общие журналы ошибок/производительности).
+
+2. Как мы используем вашу информацию
+Мы используем эту информацию для создания и управления вашей учётной записью, работы основных функций Приложения (лента, обмен сообщениями, уведомления, система монет/подарков), обеспечения безопасности, предотвращения злоупотреблений и улучшения Приложения. Мы не продаём вашу информацию третьим лицам в маркетинговых целях.
+
+3. Где хранятся ваши данные
+Ваши данные хранятся на серверах нашего инфраструктурного провайдера Firebase (Google). Этот провайдер соблюдает собственные стандарты безопасности и защиты данных.
+
+4. Обмен данными с другими пользователями
+Ваш профиль, имя пользователя, публикации, которыми вы делитесь, и (в зависимости от настроек конфиденциальности) количество подписчиков/подписок могут быть видны другим пользователям. Включение настройки закрытого аккаунта ограничивает видимость вашего контента. Ваши сообщения передаются только между участниками соответствующей переписки.
+
+5. Конфиденциальность детей
+Glowo не предназначено для пользователей младше 13 лет, и мы сознательно не собираем данные этой возрастной группы. Мы закрываем любой аккаунт, если узнаём, что он принадлежит лицу младше 13 лет.
+
+6. Ваши права
+Вы можете просматривать и обновлять данные своей учётной записи внутри Приложения, а также запросить удаление аккаунта. При удалении аккаунта связанные данные удаляются из наших систем в разумный срок (за исключением случаев, когда закон требует их сохранения).
+
+7. Безопасность данных
+Мы принимаем разумные технические и организационные меры для защиты ваших данных. Однако помните, что ни одна передача данных через интернет не является стопроцентно безопасной.
+
+8. Изменения
+Мы можем время от времени обновлять настоящую Политику; о существенных изменениях мы уведомим вас внутри Приложения.
+
+9. Контакты
+Вопросы, касающиеся конфиденциальности, вы можете направить через каналы поддержки внутри Приложения.
+
+Примечание: данный текст является черновиком и не является юридической консультацией; перед публичным релизом рекомендуется показать его юристу.`
+  },
+  community: {
+    title: "Правила Сообщества",
+    body: `Glowo стремится быть сообществом, в котором каждый чувствует себя в безопасности. На этой платформе мы ожидаем от вас соблюдения следующих правил:
+
+1. Будьте уважительны
+Ненавистнические высказывания, преследование и травля по признаку расы, этнической принадлежности, пола, сексуальной ориентации, религии, инвалидности или возраста строго запрещены.
+
+2. Безопасность детей — нулевая терпимость
+Ни при каких обстоятельствах не допускается контент, направленный против несовершеннолетних, эксплуатирующий или сексуализирующий их. Такой контент влечёт немедленное и окончательное закрытие аккаунта и передаётся соответствующим органам при необходимости.
+
+3. Насилие и опасный контент
+Запрещён контент, прославляющий или поощряющий реальное насилие, показывающий его в подробностях, а также контент, пропагандирующий самоповреждение/суицид.
+
+4. Сексуальный контент
+Запрещена публикация откровенного сексуального контента и наготы.
+
+5. Мошенничество и поддельные аккаунты
+Запрещены выдача себя за другое лицо, создание поддельных личностей, злоупотребление системой монет/подарков (например, попытки накопить монеты с помощью поддельных аккаунтов) или попытки обмануть других пользователей.
+
+6. Спам
+Запрещена публикация повторяющегося, нерелевантного или вводящего в заблуждение контента/комментариев/сообщений (спам).
+
+7. Авторские права
+Загружайте только тот контент, которым владеете или на распространение которого у вас есть разрешение. Не публикуйте защищённый авторским правом контент других лиц без разрешения.
+
+8. Жалобы и применение правил
+Если вы видите контент, нарушающий эти правила, вы можете пожаловаться на соответствующую публикацию, комментарий или аккаунт с помощью функции «Пожаловаться». Аккаунты, в отношении которых установлено нарушение, получают предупреждение, с них удаляется контент, либо они временно ограничиваются или окончательно закрываются в зависимости от серьёзности нарушения. Если вы считаете, что ваш аккаунт был ограничен несправедливо, вы можете подать апелляцию через каналы поддержки.
+
+Эти правила существуют для того, чтобы каждый мог безопасно пользоваться Glowo — давайте вместе строить сообщество лучше. ✨`
+  }
+},
+pt: {
+  terms: {
+    title: "Termos de Uso",
+    body: `Última atualização: ${new Date().toLocaleDateString("pt-PT")}
+
+1. Aceitação
+Ao transferir a Glowo (a "Aplicação"), criar uma conta ou utilizá-la, aceitas estes Termos de Uso. Se não concordares, não deves utilizar a Aplicação.
+
+2. Idade Mínima
+Tens de ter pelo menos 13 anos para utilizar a Glowo. Se tiveres menos de 18 anos, só podes utilizar a Aplicação com o consentimento e supervisão de um encarregado de educação.
+
+3. A Tua Conta
+És responsável pela exatidão das informações fornecidas no registo. Não partilhes a tua palavra-passe com ninguém; és responsável por tudo o que ocorrer na tua conta. Se notares um acesso suspeito, altera a tua palavra-passe imediatamente.
+
+4. Regras de Conteúdo e Conduta
+És responsável pelos vídeos, fotos, comentários e mensagens que carregas na Aplicação. Não podes publicar conteúdo ilegal, de ódio, assediante, violento, sexual (conteúdo envolvendo menores é estritamente proibido em todas as circunstâncias e será denunciado às autoridades competentes quando detetado), que viole os direitos de autor de terceiros, ou spam. Consulta as Diretrizes da Comunidade para mais detalhes.
+
+5. Moedas e Presentes
+O sistema de moedas e presentes dentro da aplicação é totalmente virtual, não pode ser comprado com dinheiro real e não pode ser convertido em dinheiro real ou qualquer outro valor. As moedas só podem ser usadas dentro da Aplicação para as funcionalidades que esta oferece; não têm valor monetário e não são reembolsáveis.
+
+6. Utilização do Teu Conteúdo
+Mantens a propriedade do conteúdo que publicas. No entanto, concedes-nos uma licença mundial, não exclusiva e isenta de royalties para armazenar, exibir e disponibilizar o teu conteúdo a outros utilizadores na Aplicação.
+
+7. Suspensão ou Eliminação da Tua Conta
+Se determinarmos que violaste estes Termos, podemos avisar-te, restringir temporariamente ou encerrar permanentemente a tua conta. Contas sem início de sessão durante 30 dias podem ser eliminadas para libertar espaço; serás informado disto separadamente durante o registo e ao abrir a Aplicação.
+
+8. Limitação de Responsabilidade
+A Aplicação é fornecida "tal como está". Não garantimos um funcionamento ininterrupto ou sem erros. Na medida permitida por lei, não somos responsáveis por danos indiretos resultantes da utilização da Aplicação.
+
+9. Alterações
+Podemos atualizar estes Termos periodicamente. Tentaremos notificar-te de alterações significativas dentro da Aplicação. Continuar a utilizar a Aplicação após uma atualização significa que aceitas os novos termos.
+
+10. Contacto
+Podes enviar-nos as tuas perguntas através dos canais de suporte/reclamações dentro da Aplicação.
+
+Nota: Este texto é um rascunho e não constitui aconselhamento jurídico.`
+  },
+  privacy: {
+    title: "Política de Privacidade",
+    body: `Última atualização: ${new Date().toLocaleDateString("pt-PT")}
+
+1. Informações que Recolhemos
+Ao criares uma conta, recolhemos o teu nome, nome de utilizador, data de nascimento e palavra-passe (a tua palavra-passe é armazenada de forma segura, não de uma forma que possamos ler). Enquanto utilizas a Aplicação, também processamos conteúdos como os vídeos, fotos, comentários e mensagens que publicas, as pessoas que segues/que te seguem, e as tuas transações de moedas/presentes. Informações do dispositivo e de utilização (como a versão da aplicação e registos gerais de erros/desempenho) também podem ser recolhidas automaticamente.
+
+2. Como Utilizamos as Tuas Informações
+Utilizamos estas informações para criar e gerir a tua conta, operar as funcionalidades principais da Aplicação (feed, mensagens, notificações, sistema de moedas/presentes), manter a segurança, prevenir abusos e melhorar a Aplicação. Não vendemos as tuas informações a terceiros para fins de marketing.
+
+3. Onde os Teus Dados são Armazenados
+Os teus dados são armazenados nos servidores do nosso fornecedor de infraestrutura, Firebase (Google). Este fornecedor está sujeito aos seus próprios padrões de segurança e proteção de dados.
+
+4. Partilha com Outros Utilizadores
+O teu perfil, nome de utilizador, as publicações que partilhas e (consoante a tua definição de privacidade) o teu número de seguidores/a seguir podem ser vistos por outros utilizadores. Ativar a definição de conta privada restringe a visibilidade do teu conteúdo. As tuas mensagens só são partilhadas entre as partes da conversa em questão.
+
+5. Privacidade das Crianças
+A Glowo não foi concebida para utilizadores com menos de 13 anos, e não recolhemos intencionalmente dados deste grupo etário. Encerramos qualquer conta que saibamos pertencer a alguém com menos de 13 anos.
+
+6. Os Teus Direitos
+Podes ver e atualizar as informações da tua conta dentro da Aplicação, e solicitar a eliminação da tua conta. Ao eliminares a tua conta, os dados associados são removidos dos nossos sistemas num prazo razoável (exceto quando a lei exigir a sua conservação).
+
+7. Segurança dos Dados
+Tomamos medidas técnicas e administrativas razoáveis para proteger os teus dados. No entanto, lembra-te de que nenhuma transmissão pela internet é 100% segura.
+
+8. Alterações
+Podemos atualizar esta Política periodicamente; notificar-te-emos de alterações significativas dentro da Aplicação.
+
+9. Contacto
+Podes enviar-nos as tuas perguntas relacionadas com a privacidade através dos canais de suporte dentro da Aplicação.
+
+Nota: Este texto é um rascunho e não constitui aconselhamento jurídico; recomenda-se que seja revisto por um advogado antes de qualquer publicação pública.`
+  },
+  community: {
+    title: "Diretrizes da Comunidade",
+    body: `A Glowo pretende ser uma comunidade onde todos se sintam seguros. Esperamos que sigas estas regras nesta plataforma:
+
+1. Sê Respeitoso
+Discurso de ódio, assédio e bullying com base em raça, etnia, género, orientação sexual, religião, deficiência ou idade são estritamente proibidos.
+
+2. Segurança das Crianças — Tolerância Zero
+Não é permitido, em nenhuma circunstância, conteúdo que vise, explore ou sexualize menores. Esse conteúdo resulta no encerramento imediato e permanente da conta, sendo denunciado às autoridades competentes quando necessário.
+
+3. Violência e Conteúdo Perigoso
+É proibido conteúdo que glorifique ou incentive violência real, a mostre de forma gráfica, ou que promova automutilação/suicídio.
+
+4. Conteúdo Sexual
+Não pode ser publicado conteúdo sexual explícito nem nudez.
+
+5. Fraude e Contas Falsas
+É proibido fazer-se passar por outra pessoa, criar identidades falsas, abusar do sistema de moedas/presentes (por exemplo, tentar acumular moedas com contas falsas) ou tentar enganar outros utilizadores.
+
+6. Spam
+É proibido publicar conteúdo/comentários/mensagens repetitivos, irrelevantes ou enganosos (spam).
+
+7. Direitos de Autor
+Carrega apenas conteúdo que te pertença ou que tenhas permissão para partilhar. Não publiques conteúdo protegido por direitos de autor de terceiros sem permissão.
+
+8. Denúncias e Aplicação das Regras
+Se vires conteúdo que viole estas regras, podes denunciar a publicação, o comentário ou a conta através da funcionalidade "Denunciar". As contas em que se verifique uma infração recebem um aviso, têm o conteúdo removido, ou são restringidas temporária ou permanentemente, consoante a gravidade. Se achares que a tua conta foi restringida injustamente, podes recorrer através dos canais de suporte.
+
+Estas regras existem para que todos possam usar a Glowo em segurança — vamos construir juntos uma comunidade melhor. ✨`
+  }
+},
+ar: {
+  terms: {
+    title: "شروط الاستخدام",
+    body: `آخر تحديث: ${new Date().toLocaleDateString("ar-SA")}
+
+1. الموافقة
+بتنزيل تطبيق Glowo ("التطبيق") أو إنشاء حساب فيه أو استخدامه، فإنك توافق على شروط الاستخدام هذه. إذا كنت لا توافق، يجب ألا تستخدم التطبيق.
+
+2. الحد الأدنى للعمر
+يجب أن يكون عمرك 13 عامًا على الأقل لاستخدام Glowo. إذا كان عمرك أقل من 18 عامًا، يجب عليك استخدام التطبيق فقط بموافقة وإشراف أحد الوالدين أو الوصي.
+
+3. حسابك
+أنت مسؤول عن صحة المعلومات التي تقدمها عند التسجيل. لا تشارك كلمة المرور الخاصة بك مع أي شخص؛ أنت مسؤول عن كل ما يحدث في حسابك. إذا لاحظت دخولًا مشبوهًا، غيّر كلمة المرور فورًا.
+
+4. قواعد المحتوى والسلوك
+أنت مسؤول عن مقاطع الفيديو والصور والتعليقات والرسائل التي ترفعها إلى التطبيق. لا يجوز نشر محتوى غير قانوني أو يحض على الكراهية أو تحرشي أو عنيف أو جنسي (المحتوى الذي يتعلق بالقُصَّر محظور تمامًا في جميع الأحوال وسيُبلَّغ عنه للجهات المختصة عند اكتشافه)، أو ينتهك حقوق ملكية الغير، أو يُعد رسائل مزعجة (سبام). راجع إرشادات المجتمع لمزيد من التفاصيل.
+
+5. العملات والهدايا
+نظام العملات والهدايا داخل التطبيق افتراضي بالكامل، ولا يُشترى بأموال حقيقية، ولا يمكن تحويله إلى أموال حقيقية أو أي قيمة أخرى. لا يمكن استخدام العملات إلا داخل التطبيق مقابل الميزات التي يقدمها؛ وليس لها قيمة نقدية وغير قابلة للاسترداد.
+
+6. استخدام المحتوى الخاص بك
+تحتفظ بملكية المحتوى الذي تنشره. ومع ذلك، فإنك تمنحنا ترخيصًا عالميًا، غير حصري، وبدون مقابل لتخزين محتواك وعرضه وإتاحته للمستخدمين الآخرين داخل التطبيق.
+
+7. تعليق حسابك أو حذفه
+إذا تبيّن لنا أنك خالفت هذه الشروط، يجوز لنا تحذيرك أو تقييد حسابك مؤقتًا أو إغلاقه بشكل دائم. يجوز حذف الحسابات التي لم يتم تسجيل الدخول إليها لمدة 30 يومًا لإخلاء المساحة؛ وسيتم إعلامك بذلك بشكل منفصل أثناء التسجيل وعند فتح التطبيق.
+
+8. تحديد المسؤولية
+يُقدَّم التطبيق "كما هو". نحن لا نضمن عمله دون انقطاع أو أخطاء. وإلى الحد الذي يسمح به القانون، لسنا مسؤولين عن أي أضرار غير مباشرة ناتجة عن استخدام التطبيق.
+
+9. التغييرات
+يجوز لنا تحديث هذه الشروط من وقت لآخر. سنحاول إعلامك بالتغييرات الجوهرية داخل التطبيق. استمرارك في استخدام التطبيق بعد أي تحديث يعني موافقتك على الشروط الجديدة.
+
+10. التواصل
+يمكنك إرسال أسئلتك إلينا عبر قنوات الدعم/الشكاوى داخل التطبيق.
+
+ملاحظة: هذا النص مسودة ولا يُعد استشارة قانونية.`
+  },
+  privacy: {
+    title: "سياسة الخصوصية",
+    body: `آخر تحديث: ${new Date().toLocaleDateString("ar-SA")}
+
+1. المعلومات التي نجمعها
+عند إنشاء حساب، نجمع اسمك واسم المستخدم الخاص بك وتاريخ ميلادك وكلمة المرور (يتم تخزين كلمة المرور بشكل آمن وليس بصيغة يمكننا قراءتها). أثناء استخدامك للتطبيق، نعالج أيضًا محتوى مثل مقاطع الفيديو والصور والتعليقات والرسائل التي تنشرها، والأشخاص الذين تتابعهم/يتابعونك، ومعاملات العملات/الهدايا الخاصة بك. كما يمكن جمع معلومات الجهاز والاستخدام (مثل إصدار التطبيق وسجلات الأخطاء/الأداء العامة) تلقائيًا.
+
+2. كيف نستخدم معلوماتك
+نستخدم هذه المعلومات لإنشاء حسابك وإدارته، وتشغيل الميزات الأساسية للتطبيق (التغذية، المراسلة، الإشعارات، نظام العملات/الهدايا)، والحفاظ على الأمان، ومنع إساءة الاستخدام، وتحسين التطبيق. نحن لا نبيع معلوماتك لأطراف ثالثة لأغراض تسويقية.
+
+3. مكان تخزين بياناتك
+يتم تخزين بياناتك على خوادم مزوّد البنية التحتية لدينا، Firebase (جوجل). يخضع هذا المزوّد لمعايير الأمان وحماية البيانات الخاصة به.
+
+4. المشاركة مع مستخدمين آخرين
+يمكن للمستخدمين الآخرين رؤية ملفك الشخصي واسم المستخدم الخاص بك والمنشورات التي تشاركها، وكذلك (حسب إعداد الخصوصية) عدد متابعيك/من تتابعهم. تفعيل إعداد الحساب الخاص يحد من ظهور محتواك. لا تُشارَك رسائلك إلا بين أطراف المحادثة المعنية.
+
+5. خصوصية الأطفال
+لم يُصمَّم Glowo لمستخدمين تقل أعمارهم عن 13 عامًا، ونحن لا نجمع عمدًا بيانات من هذه الفئة العمرية. نقوم بإغلاق أي حساب نعلم أنه يخص شخصًا دون 13 عامًا.
+
+6. حقوقك
+يمكنك عرض معلومات حسابك وتحديثها داخل التطبيق، وطلب حذف حسابك. عند حذف حسابك، تتم إزالة البيانات المرتبطة به من أنظمتنا خلال فترة معقولة (باستثناء ما يقتضيه القانون الاحتفاظ به).
+
+7. أمان البيانات
+نتخذ تدابير تقنية وإدارية معقولة لحماية بياناتك. ومع ذلك، تذكّر أنه لا يوجد نقل بيانات عبر الإنترنت آمن بنسبة 100%.
+
+8. التغييرات
+يجوز لنا تحديث هذه السياسة من وقت لآخر؛ وسنُعلمك بالتغييرات الجوهرية داخل التطبيق.
+
+9. التواصل
+يمكنك إرسال أسئلتك المتعلقة بالخصوصية عبر قنوات الدعم داخل التطبيق.
+
+ملاحظة: هذا النص مسودة ولا يُعد استشارة قانونية؛ يُنصح بعرضه على محامٍ قبل أي نشر علني.`
+  },
+  community: {
+    title: "إرشادات المجتمع",
+    body: `يسعى Glowo لأن يكون مجتمعًا يشعر فيه الجميع بالأمان. نتوقع منك الالتزام بالقواعد التالية على هذه المنصة:
+
+1. كن محترمًا
+يُحظر تمامًا خطاب الكراهية والتحرش والتنمر على أساس العرق أو الإثنية أو الجنس أو الميل الجنسي أو الدين أو الإعاقة أو العمر.
+
+2. سلامة الأطفال — سياسة عدم التسامح المطلق
+لا يُسمح تحت أي ظرف بأي محتوى يستهدف القُصَّر أو يستغلهم أو يسخّفهم جنسيًا. ينتج عن هذا المحتوى إغلاق الحساب فورًا وبشكل دائم، ويُبلَّغ عنه للجهات المختصة عند الحاجة.
+
+3. العنف والمحتوى الخطير
+يُحظر المحتوى الذي يمجّد العنف الحقيقي أو يحرّض عليه أو يعرضه بتفصيل صريح، وكذلك المنشورات التي تروّج لإيذاء النفس/الانتحار.
+
+4. المحتوى الجنسي
+لا يجوز نشر محتوى جنسي صريح أو عري.
+
+5. الاحتيال والحسابات المزيفة
+يُحظر انتحال شخصية الغير، وإنشاء هويات مزيفة، وإساءة استخدام نظام العملات/الهدايا (مثل محاولة تجميع العملات عبر حسابات وهمية)، أو محاولة الاحتيال على المستخدمين الآخرين.
+
+6. الرسائل المزعجة
+يُحظر نشر محتوى/تعليقات/رسائل متكررة أو غير ذات صلة أو مضللة (سبام).
+
+7. حقوق الملكية
+لا ترفع إلا المحتوى الذي تملكه أو لديك إذن بمشاركته. لا تنشر محتوى محميًا بحقوق ملكية الغير دون إذن.
+
+8. الإبلاغ والتطبيق
+إذا رأيت محتوى يخالف هذه القواعد، يمكنك الإبلاغ عن المنشور أو التعليق أو الحساب المعني عبر ميزة "الإبلاغ". تتلقى الحسابات التي يثبت مخالفتها تحذيرًا، أو تتم إزالة المحتوى، أو يُقيَّد الحساب مؤقتًا أو يُغلَق بشكل دائم حسب جسامة المخالفة. إذا كنت تعتقد أن حسابك قُيِّد ظلمًا، يمكنك تقديم استئناف عبر قنوات الدعم.
+
+هذه القواعد موجودة لتمكين الجميع من استخدام Glowo بأمان — لنبنِ معًا مجتمعًا أفضل. ✨`
+  }
+}
 };
 function openPolicyOverlay(key){
-  const p = POLICY_TEXTS[key];
+  const lang = (state.settings && POLICY_TEXTS[state.settings.language]) ? state.settings.language : "tr";
+  const table = POLICY_TEXTS[lang] || POLICY_TEXTS.tr;
+  const p = table[key] || POLICY_TEXTS.tr[key];
   if(!p) return;
   document.getElementById("policyOverlayTitle").textContent = p.title;
   document.getElementById("policyOverlayBody").textContent = p.body;
