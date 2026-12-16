@@ -143,7 +143,15 @@
        sabit/absolute konumda, sol üstte duruyor. Eskiden ortak flex satırında
        olduğundan, sekme yazıları 2 satıra sardığında (bazı dillerde/cihazlarda
        olduğu gibi) bu rozet aşağı kayıp "Hikayen" şeridiyle çakışabiliyordu. */
-    position:absolute; left:12px; top:calc(8px + var(--safe-top)); z-index:1;
+    /* Kullanıcı isteği (16 Aralık): rozet sekme yazılarıyla GÖRSEL olarak aynı
+       satırda görünsün diye üst değeri, #topbar'ın padding-top'u (13px+safe-top)
+       + .feed-toggle'ın margin-top'u (8px) toplamıyla aynı hizaya çekildi — yani
+       rozet ile sekme satırı artık AYNI üst kenardan başlıyor. Rozet akıştan
+       (absolute) çıkarılmış durumda kalmaya devam ediyor; bu YALNIZCA görsel
+       hizalama, #topbar'ın GERÇEK yüksekliği (ve dolayısıyla "Hikayen" şeridinin
+       konumu) hâlâ sadece .feed-toggle'a göre ölçülüyor, bu yüzden "Hikayen"
+       şeridi sabit/değişmeden kalıyor. */
+    position:absolute; left:12px; top:calc(21px + var(--safe-top)); z-index:1;
     display:flex; align-items:center; gap:5px; background:rgba(255,255,255,.14); border:none; border-radius:14px;
     padding:6px 11px; color:#fff; font-size:12.5px; font-weight:700; cursor:pointer; pointer-events:auto;
   }
