@@ -761,13 +761,21 @@ workflows:
           # her build'de "latest" olarak kurduğumuz için (bkz. yukarıdaki
           # "Capacitor paketlerini güncelle" adımı) bu projenin de en az 26
           # istemesi gerekiyor - düşürmenin pratik bir yolu yok.
-          sed -i 's/compileSdkVersion = .*/compileSdkVersion = 36/' android/variables.gradle
-          sed -i 's/targetSdkVersion = .*/targetSdkVersion = 36/' android/variables.gradle
+          # ÖNEMLİ: compileSdkVersion 37+ olmalı - androidx.core:core-ktx 1.19.1
+          # (Capacitor'ın her build'de "latest" kurduğu paketlerin bir
+          # bağımlılığı) artık en az API 37'ye karşı derleme istiyor; 36'da
+          # kalırsak Gradle "Dependency ... requires ... compile against
+          # version 37 or later" uyarısı/hatasıyla build'i durduruyor.
+          sed -i 's/compileSdkVersion = .*/compileSdkVersion = 37/' android/variables.gradle
+          sed -i 's/targetSdkVersion = .*/targetSdkVersion = 37/' android/variables.gradle
           sed -i 's/minSdkVersion = .*/minSdkVersion = 26/' android/variables.gradle
           echo "--- android/variables.gradle ---"
           cat android/variables.gradle
-      - name: Android SDK 36 platformunu kur
+      - name: Android SDK 37 platformunu kur
         script: |
+          yes | sdkmanager --install "platforms;android-37" "build-tools;37.0.0" || true
+          # Olası sürüm uyuşmazlıklarına karşı bir önceki seviyeyi de kurulu
+          # bırakıyoruz (zararı yok, "|| true" ile hata build'i durdurmaz).
           yes | sdkmanager --install "platforms;android-36" "build-tools;36.0.0" || true
       - name: İmzalama anahtarı (keystore) oluştur
         script: |
@@ -806,10 +814,10 @@ workflows:
           cat >> android/app/build.gradle << EOF
 
           android {
-              compileSdkVersion 36
+              compileSdkVersion 37
               defaultConfig {
                   minSdkVersion 26
-                  targetSdkVersion 36
+                  targetSdkVersion 37
                   versionCode $VERSION_CODE
               }
               signingConfigs {
