@@ -441,6 +441,12 @@ workflows:
     max_build_duration: 60
     environment:
       node: lts  # En güncel Capacitor CLI yeni Node sürümleri isteyebiliyor (örn. "NodeJS >=24.0.0" hatası) - "lts" ile bu otomatik takip ediliyor, elle güncellemeye gerek kalmıyor.
+      # ÖNEMLİ: @capacitor/android'in güncel sürümü artık Java 21 kaynak/hedef
+      # uyumluluğu istiyor ("invalid source release: 21" hatası - bu, javac'ın
+      # daha ESKİ bir JDK ile çalıştığı, 21'i tanımadığı anlamına geliyor).
+      # Codemagic'in varsayılan JDK'sı bunun gerisinde kalabiliyor, o yüzden
+      # burada açıkça istiyoruz.
+      java: 21
       vars:
         PACKAGE_NAME: "com.yusuf.glowo"
         KEYSTORE_PASSWORD: "GlowoApp2026!"
@@ -620,6 +626,12 @@ workflows:
     max_build_duration: 60
     environment:
       node: lts  # En güncel Capacitor CLI yeni Node sürümleri isteyebiliyor (örn. "NodeJS >=24.0.0" hatası) - "lts" ile bu otomatik takip ediliyor, elle güncellemeye gerek kalmıyor.
+      # ÖNEMLİ: @capacitor/android'in güncel sürümü artık Java 21 kaynak/hedef
+      # uyumluluğu istiyor ("invalid source release: 21" hatası - bu, javac'ın
+      # daha ESKİ bir JDK ile çalıştığı, 21'i tanımadığı anlamına geliyor).
+      # Codemagic'in varsayılan JDK'sı bunun gerisinde kalabiliyor, o yüzden
+      # burada açıkça istiyoruz.
+      java: 21
       vars:
         PACKAGE_NAME: "com.yusuf.glowo"
         KEYSTORE_PASSWORD: "GlowoApp2026!"
@@ -851,6 +863,7 @@ workflows:
     max_build_duration: 30
     environment:
       node: lts  # En güncel Capacitor CLI yeni Node sürümleri isteyebiliyor (örn. "NodeJS >=24.0.0" hatası) - "lts" ile bu otomatik takip ediliyor, elle güncellemeye gerek kalmıyor.
+      java: 21  # @capacitor/android'in güncel sürümü Java 21 kaynak/hedef uyumluluğu istiyor.
     scripts:
       - name: Bağımlılıkları kur
         script: npm install
