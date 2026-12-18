@@ -330,6 +330,7 @@
   .creply-box input{ flex:1; background:var(--panel-2); border:1px solid var(--border); border-radius:14px; padding:7px 12px; color:var(--text); font-size:13px; outline:none; }
   .creply-box button{ background:var(--grad); border:none; border-radius:14px; padding:0 12px; color:#fff; font-size:12.5px; font-weight:700; cursor:pointer; }
   .creplies{ margin-top:8px; display:flex; flex-direction:column; gap:8px; }
+  .creplies-more{ margin-left:32px; }
   .creply-item{ display:flex; gap:8px; }
   .creply-item .cuser{ font-size:12px; color:var(--text-faint); font-weight:600; }
   .creply-item .ctext{ font-size:13px; margin-top:1px; }
@@ -1840,7 +1841,8 @@ function isFounderAccount(){
 let unsubFeed = null, unsubOwnUser = null, unsubFollowing = null,
     unsubUsersDir = null, unsubChatsInbox = null, unsubActiveChat = null,
     unsubIncomingCalls = null, unsubBlocks = null, unsubMyRequests = null,
-    unsubIncomingRequests = null, unsubStories = null;
+    unsubIncomingRequests = null, unsubStories = null, unsubNotifications = null;
+let notifInitialLoadDone = false; // ilk snapshot'ta eski bildirimler için toast göstermeyelim diye
 
 /* ---- live client-side caches fed by the listeners above ---- */
 let usersDirectory = [];      // array of user records (excluding self), newest first
@@ -2388,17 +2390,145 @@ function subscribeIncomingFollowRequests(){
       if(friendsTab && friendsTab.classList.contains("active")) renderFriends();
     }, err=>console.error("incoming follow requests listener error", err));
 }
-/* Push bildirimi tetiklemek için: notifications/{id}'e yazınca, Cloud
-   Functions tarafı (functions/index.js) bunu görüp hedef kullanıcının
-   telefonuna anlık bildirim gönderiyor — telefon kapalıyken/uygulama
-   kapalıyken bile. Kendi kendine bildirim gitmesin diye toUid===myUid ise
-   hiçbir şey yapmıyoruz. */
+/* notifications/{id}'e yazıyoruz. Gerçek push bildirimi (uygulama
+   kapalıyken/telefon kilitliyken bile) Firebase Cloud Functions + FCM
+   gerektirir, bu da Blaze (ücretli) plana geçmek demek — bilinçli olarak
+   kullanmıyoruz. Bunun yerine subscribeNotifications() ile bu koleksiyonu
+   anlık (realtime) dinleyip, SADECE UYGULAMA AÇIKKEN (ön planda ya da
+   arka planda ama süreç hayattayken) uygulama içi bir bildirim/toast
+   gösteriyoruz — telefon kilitliyken veya uygulama tamamen kapalıyken
+   bildirim gitmez, bu bilinçli bir sınırlama. Kendi kendine bildirim
+   gitmesin diye toUid===myUid ise hiçbir şey yapmıyoruz. */
 function notifyUser(toUid, type, extra){
   if(!toUid || toUid===myUid) return;
   db.collection("notifications").add({
     toUid, type, fromUid: myUid, fromUsername: (state.profile.user||"").replace(/^@+/,""),
     ...(extra||{}), createdAt: FieldValue.serverTimestamp(), read:false
   }).catch(err=> console.error("bildirim gönderilemedi", err));
+}
+/* ---------- Uygulama içi bildirimler (push yok, sadece uygulama açıkken) ---------- */
+function timeAgoShort(ms){
+  const diff = Math.max(0, Date.now() - (ms||Date.now()));
+  const sec = Math.floor(diff/1000);
+  if(sec < 60) return "az önce";
+  const min = Math.floor(sec/60);
+  if(min < 60) return `${min} dk`;
+  const hr = Math.floor(min/60);
+  if(hr < 24) return `${hr} sa`;
+  const day = Math.floor(hr/24);
+  if(day < 7) return `${day} g`;
+  return new Date(ms).toLocaleDateString("tr-TR");
+}
+function notifIconKey(type){
+  if(type==="like") return "heartFilled";
+  if(type==="comment") return "comment";
+  if(type==="gift") return "gift";
+  if(type==="message") return "send";
+  if(type==="follow"||type==="follow_request"||type==="follow_accept") return "follow";
+  return "bell";
+}
+function notifPlainText(type, name){
+  switch(type){
+    case "follow": return `@${name} seni takip etmeye başladı`;
+    case "follow_request": return `@${name} sana takip isteği gönderdi`;
+    case "follow_accept": return `@${name} takip isteğini kabul etti`;
+    case "like": return `@${name} gönderini beğendi`;
+    case "comment": return `@${name} gönderine yorum yaptı`;
+    case "gift": return `@${name} sana hediye gönderdi 🎁`;
+    case "message": return `@${name} sana mesaj gönderdi`;
+    default: return `@${name} bildirim gönderdi`;
+  }
+}
+function notifTypeEnabled(type){
+  const s = state.settings || {};
+  if(type==="like") return s.notifLikes!==false;
+  if(type==="comment") return s.notifComments!==false;
+  if(type==="follow"||type==="follow_request"||type==="follow_accept") return s.notifFollows!==false;
+  if(type==="message") return s.notifMessages!==false;
+  return true; // hediye vb. her zaman göster
+}
+function buildNotifDisplay(raw){
+  if(!raw || !raw.id) return null;
+  const type = raw.type || "";
+  const rawName = raw.fromUsername || "Biri";
+  const safeName = escapeHtml(rawName);
+  const plain = notifPlainText(type, rawName);
+  const html = notifPlainText(type, safeName).replace(`@${safeName}`, `<b>@${safeName}</b>`);
+  const ms = (raw.createdAt && typeof raw.createdAt.toMillis==="function") ? raw.createdAt.toMillis() : Date.now();
+  return {
+    id: raw.id, type, icon: notifIconKey(type), text: html, plainText: plain,
+    time: timeAgoShort(ms), read: !!raw.read, postId: raw.postId || null,
+    fromUid: raw.fromUid || null, createdAtMs: ms
+  };
+}
+function updateInboxBadge(){
+  const dot = document.getElementById("inboxDot");
+  if(dot) dot.style.display = state.notifications.some(n=>!n.read) ? "" : "none";
+}
+function markNotificationsRead(){
+  const unread = state.notifications.filter(n=>!n.read);
+  if(!unread.length) return;
+  const batch = db.batch();
+  unread.forEach(n=> batch.update(db.collection("notifications").doc(n.id), {read:true}));
+  batch.commit().catch(err=> console.error("bildirimler okundu işaretlenemedi", err));
+  // Firestore'dan yankı gelmeden önce de arayüz anında güncellensin diye yerelde işaretle
+  state.notifications = state.notifications.map(n=> n.read ? n : {...n, read:true});
+  updateInboxBadge();
+}
+async function handleNotifClick(d){
+  try{
+    if(d.notifType==="message"){
+      if(d.fromUid){
+        const friend = usersByUid[d.fromUid] || usersDirectory.find(u=>u.uid===d.fromUid);
+        if(friend) openChatWith(friend);
+      }
+    } else if(d.notifType==="follow" || d.notifType==="follow_request" || d.notifType==="follow_accept"){
+      if(d.fromUid){
+        const friend = usersByUid[d.fromUid] || usersDirectory.find(u=>u.uid===d.fromUid);
+        if(friend) openOtherProfile(friend);
+      }
+    } else if(d.notifType==="like" || d.notifType==="comment" || d.notifType==="gift"){
+      if(d.postId){
+        const doc = await db.collection("posts").doc(d.postId).get();
+        if(doc.exists){
+          const post = {id:doc.id, ...doc.data()};
+          openVideoViewer([post], post);
+        } else {
+          toast("Gönderi bulunamadı, silinmiş olabilir");
+        }
+      }
+    }
+  }catch(e){ console.error("bildirime tıklanınca hedefe gidilemedi", e); }
+}
+function subscribeNotifications(){
+  if(unsubNotifications) unsubNotifications();
+  notifInitialLoadDone = false;
+  // Bilerek orderBy EKLEMEDİK: eşitlik filtresi (toUid==) + farklı bir alanda
+  // (createdAt) orderBy, Firestore'da manuel bir composite index gerektiriyor
+  // (projede follows/chats sorgularında da aynı nedenle kaçınılan bir şey).
+  // Bunun yerine limit'i geniş tutup sıralamayı istemci tarafında yapıyoruz.
+  unsubNotifications = db.collection("notifications")
+    .where("toUid","==",myUid)
+    .limit(200)
+    .onSnapshot(snap=>{
+      const wasInitial = !notifInitialLoadDone;
+      if(!wasInitial){
+        snap.docChanges().forEach(change=>{
+          if(change.type==="added"){
+            const n = buildNotifDisplay({id:change.doc.id, ...change.doc.data()});
+            if(n && notifTypeEnabled(n.type)) toast(n.plainText);
+          }
+        });
+      }
+      notifInitialLoadDone = true;
+      state.notifications = snap.docs
+        .map(d=> buildNotifDisplay({id:d.id, ...d.data()}))
+        .filter(n=> n && notifTypeEnabled(n.type))
+        .sort((a,b)=> b.createdAtMs - a.createdAtMs)
+        .slice(0, 50);
+      updateInboxBadge();
+      if(state.activeTab==="inbox") renderInbox();
+    }, err=> console.error("bildirim listener hatası", err));
 }
 async function acceptFollowRequest(req){
   const followRef = db.collection("follows").doc(req.from+"_"+myUid);
@@ -3680,11 +3810,20 @@ let activeCommentPostId = null;
 function openComments(id){
   activeCommentPostId = id;
   const p = findPost(id);
+  expandedCommentReplies = new Set();
   document.getElementById("commentCount").textContent = t("commentCount", p.comments.length);
   renderComments();
   document.getElementById("overlay").classList.add("show");
   document.getElementById("commentSheet").classList.add("show");
 }
+/* Bir yorumun yanıtları kaç tane olursa olsun (sınır yok) eklenebiliyor —
+   ama hepsini baştan açık göstermek yorum sayfasını çok uzatıp dağınık
+   hale getirebiliyor. Bu yüzden varsayılan olarak sadece İLK yanıt
+   gösteriliyor; birden fazla yanıt varsa altında "X yanıt daha göster"
+   butonu çıkıyor, ona basınca kalanlar da açılıyor (bkz. togglereplies).
+   Hangi yorumların açık olduğunu bu Set tutuyor; yorum sayfası yeni bir
+   gönderi için açıldığında (openComments) sıfırlanıyor. */
+let expandedCommentReplies = new Set();
 function renderComments(){
   const p = findPost(activeCommentPostId);
   const list = document.getElementById("commentsList");
@@ -3698,6 +3837,16 @@ function renderComments(){
   });
   list.innerHTML = p.comments.map(c=>{
     const liked = c.likedBy.includes(myUid);
+    const expanded = expandedCommentReplies.has(c.id);
+    const visibleReplies = (expanded || c.replies.length <= 1) ? c.replies : c.replies.slice(0,1);
+    const hiddenCount = c.replies.length - visibleReplies.length;
+    const repliesHtml = c.replies.length ? `<div class="creplies">${visibleReplies.map(r=>`
+          <div class="creply-item">
+            ${avatarCircle(24, AV_COLORS[r.u.length % AV_COLORS.length], initials(r.u), r.uid === myUid ? state.profile.avatarPhoto : null)}
+            <div class="cbody"><div class="cuser">@${r.u}</div><div class="ctext">${escapeHtml(r.t)}</div></div>
+          </div>`).join("")}${hiddenCount > 0
+            ? `<button class="cact creplies-more" data-cact="togglereplies">${hiddenCount} yanıt daha göster</button>`
+            : (expanded && c.replies.length > 1 ? `<button class="cact creplies-more" data-cact="togglereplies">Yanıtları gizle</button>` : "")}</div>` : "";
     return `
     <div class="comment-item" data-cid="${c.id}">
       ${avatarCircle(32, AV_COLORS[c.u.length % AV_COLORS.length], initials(c.u), c.uid === myUid ? state.profile.avatarPhoto : null)}
@@ -3712,11 +3861,7 @@ function renderComments(){
           <input type="text" placeholder="Yanıt yaz..." data-crole="replyinput">
           <button data-cact="sendreply">Gönder</button>
         </div>
-        ${c.replies.length ? `<div class="creplies">${c.replies.map(r=>`
-          <div class="creply-item">
-            ${avatarCircle(24, AV_COLORS[r.u.length % AV_COLORS.length], initials(r.u), r.uid === myUid ? state.profile.avatarPhoto : null)}
-            <div class="cbody"><div class="cuser">@${r.u}</div><div class="ctext">${escapeHtml(r.t)}</div></div>
-          </div>`).join("")}</div>` : ""}
+        ${repliesHtml}
       </div>
     </div>`;
   }).join("");
@@ -3749,9 +3894,16 @@ document.getElementById("commentsList").addEventListener("click", (e)=>{
     const val = input.value.trim();
     if(!val) return;
     c.replies.push({u: state.profile.user.replace("@",""), t: val, uid: myUid, ts: Date.now()});
+    // Yeni yanıtını yazar yazmaz göremezse kafası karışabilir — eklediği an
+    // o yorumun yanıtlarını otomatik açık hale getiriyoruz.
+    expandedCommentReplies.add(c.id);
     renderComments();
     document.getElementById("commentCount").textContent = t("commentCount", p.comments.length);
     db.collection("posts").doc(String(p.id)).update({comments: p.comments}).catch(err=>console.error(err));
+  } else if(act==="togglereplies"){
+    if(expandedCommentReplies.has(c.id)) expandedCommentReplies.delete(c.id);
+    else expandedCommentReplies.add(c.id);
+    renderComments();
   }
 });
 document.getElementById("commentsList").addEventListener("keydown", (e)=>{
@@ -4531,7 +4683,8 @@ document.querySelectorAll(".nav-btn[data-tab]").forEach(btn=>{
       const active = tabName===tab;
       if(active) b.classList.add("active");
       if(tabName==="inbox"){
-        b.innerHTML = `<span class="nav-icon-wrap">${active?filled.inbox:line.inbox}<span class="badge-dot" id="inboxDot" style="${state.notifications.length===0?'display:none':''}"></span></span><span id="navInboxLabel">${t("navInbox")}</span>`;
+        const hasUnreadNotif = state.notifications.some(n=>!n.read);
+        b.innerHTML = `<span class="nav-icon-wrap">${active?filled.inbox:line.inbox}<span class="badge-dot" id="inboxDot" style="${hasUnreadNotif?'':'display:none'}"></span></span><span id="navInboxLabel">${t("navInbox")}</span>`;
       } else {
         const labelId = {home:"navHomeLabel", friends:"navFriendsLabel", profile:"navProfileLabel"}[tabName];
         const labelKey = {home:"navHome", friends:"navFriends", profile:"navProfile"}[tabName];
@@ -4542,7 +4695,7 @@ document.querySelectorAll(".nav-btn[data-tab]").forEach(btn=>{
     document.getElementById("tab-"+tab).classList.add("active");
     document.getElementById("topbar").style.display = tab==="home" ? "flex" : "none";
     if(tab==="friends") renderFriends();
-    if(tab==="inbox") renderInbox();
+    if(tab==="inbox"){ renderInbox(); markNotificationsRead(); }
     if(tab==="profile") renderProfile();
   });
 });
@@ -4612,7 +4765,7 @@ function renderInbox(){
   el.innerHTML =
     (state.notifications.length ? `<div class="section-label">Bildirimler</div>` +
       state.notifications.map(n=>`
-        <div class="notif-row">
+        <div class="notif-row" style="cursor:pointer;${n.read?"":"background:var(--panel-2);"}" data-notif-id="${n.id}" data-notif-type="${n.type}" data-post-id="${n.postId||""}" data-from-uid="${n.fromUid||""}">
           <div class="notif-icon">${ICONS[n.icon] || ICONS.bell}</div>
           <div><div class="notif-text">${n.text}</div><div class="notif-time">${n.time}</div></div>
         </div>`).join("") : "") +
@@ -4631,6 +4784,9 @@ function renderInbox(){
       if(t.isGroup) openGroupChat(t);
       else openChatWith(t.friend);
     });
+  });
+  el.querySelectorAll(".notif-row").forEach(r=>{
+    r.addEventListener("click", ()=> handleNotifClick(r.dataset));
   });
 }
 
@@ -7627,6 +7783,7 @@ function startApp(){
   subscribeUsersDirectory();
   subscribeChats();
   subscribeIncomingCalls();
+  subscribeNotifications();
   subscribeBlocks();
   subscribeMyFollowRequests();
   subscribeIncomingFollowRequests();
