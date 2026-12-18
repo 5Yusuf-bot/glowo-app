@@ -2681,6 +2681,16 @@ function postNode(p){
   `;
   if(p.videoURL){
     const vid = document.createElement("video");
+    // ÖNEMLİ: crossOrigin="anonymous" şart — aşağıdaki snapshotBlur()
+    // videonun karesini bir <canvas>'a çizip oradan resme çevirmeye
+    // çalışıyor (".post-blur-bg" katmanı için). Bu satır olmadan canvas
+    // "tainted" (kirlenmiş) sayılır ve toDataURL() sessizce hata fırlatır
+    // — yani blur arkaplan HİÇBİR ZAMAN görünmez, video oranı ekrana tam
+    // uymadığında (object-fit:contain nedeniyle) üstte/altta sadece
+    // gönderinin düz rengi (post-bg, mor/pembe vs.) görünür kalır. Bu satır
+    // Azure Blob Storage'ın video dosyaları için CORS'u açık tutmasını
+    // gerektirir (zaten tarayıcıdan doğrudan yükleme için CORS açıktı).
+    vid.crossOrigin = "anonymous";
     vid.loop = true;
     vid.muted = feedMuted;
     vid.defaultMuted = feedMuted;
