@@ -121,16 +121,30 @@
     /* Sol boşluk (100px), artık mutlak konumlu olan sol üstteki "CANLI"
        rozetiyle (#liveEntryBtn) sekme yazılarının ÇAKIŞMAMASI için — rozet
        akıştan çıkarıldığı için ortalama hesaplarken bunu bilmiyor, bu yüzden
-       yer burada elle ayrılıyor. */
-    padding:calc(13px + var(--safe-top)) 12px 8px 100px;
+       yer burada elle ayrılıyor. Sağ boşluk da aynı sebeple 12px'ten 62px'e
+       çıkarıldı: #searchBtn de akıştan çıkarılmış (position:absolute) ve
+       ~52px yer kaplıyor (42px genişlik + 10px sağ boşluk); eskiden sadece
+       12px ayrılmış olması, "Arkadaşların Beğendi" (en uzun sekme yazısı)
+       dar ekranlarda 2 satıra sardığında/daraldığında satırın sağ kenarının
+       arama ikonunun ALTINA/İÇİNE taşmasına sebep oluyordu ("arama yerini
+       alta al, içinde oluyor" şikayeti). */
+    padding:calc(13px + var(--safe-top)) 62px 8px 100px;
     gap:22px;
     pointer-events:none;
   }
   #topbar.solid{ position:relative; background:var(--bg); border-bottom:1px solid var(--border); pointer-events:auto;}
-  .feed-toggle{ display:flex; gap:18px; pointer-events:auto; margin-top:8px; }
+  /* Kullanıcı isteği: "Arkadaşların Beğendi" sekmesinin arama ikonuyla
+     çakışmaması için gap 18px->8px ve yazı boyutu 16px->13.5px küçültüldü.
+     Gerçek cihaz genişlikleriyle (360-428px) test edildi: eski 16px/18px
+     kombinasyonu NEREDEYSE HER yaygın telefon genişliğinde (428px'e kadar)
+     arama ikonuyla çakışıyordu, çünkü "Arkadaşların Beğendi" en uzun
+     sekme yazısı olarak 2 satıra sarsa bile toplam genişliği ayrılan alana
+     sığmıyordu. Bu küçültme + #topbar'ın artırılmış sağ dolgusu (62px) ile
+     birlikte artık tüm yaygın genişliklerde çakışma olmuyor. */
+  .feed-toggle{ display:flex; gap:8px; pointer-events:auto; margin-top:8px; }
   .feed-toggle button{
-    background:none; border:none; color:rgba(255,255,255,.65); font-size:16px; font-weight:600;
-    padding:4px 2px; position:relative; cursor:pointer;
+    background:none; border:none; color:rgba(255,255,255,.65); font-size:13.5px; font-weight:600;
+    padding:4px 1px; position:relative; cursor:pointer;
   }
   .feed-toggle button.active{ color:#fff; }
   .feed-toggle button.active::after{
@@ -157,7 +171,19 @@
   }
   .live-entry-btn .live-dot{ width:7px; height:7px; border-radius:50%; background:#ff3b5c; box-shadow:0 0 6px #ff3b5c; }
   #searchBtn{
-    position:absolute; right:10px; top:calc(8px + var(--safe-top)); pointer-events:auto; background:rgba(255,255,255,.12); border:none; color:#fff; cursor:pointer;
+    /* Kullanıcı isteği: "Arkadaşların Beğendi" sekmesi diğerlerinden uzun
+       olduğu için dar ekranlarda/bazı dillerde o sekme yazısı 2 satıra
+       sarabiliyor; bu da #topbar'ın (ve dolayısıyla .feed-toggle satırının)
+       gerçek yüksekliğini büyütüyor. Eskiden burada sabit bir "top" değeri
+       vardı ve bu durumda arama ikonu sekme yazısının (özellikle sarılan
+       ikinci satırın) ÜZERİNE/İÇİNE biniyordu ("arama yerini alta al, içinde
+       oluyor" şikayeti). Çözüm: "Hikayen" şeridinde zaten kullanılan
+       --topbar-h değişkeniyle (bkz. syncTopbarHeight()/applyTopbarHeight())
+       #topbar'ın GERÇEK (1 veya 2 satırlı) yüksekliğine göre dikey ortalanıyor,
+       böylece satır sarıldığında ikon da otomatik olarak aşağı kayıyor. */
+    position:absolute; right:10px;
+    top:calc(var(--topbar-h, calc(64px + var(--safe-top))) / 2 - 21px);
+    pointer-events:auto; background:rgba(255,255,255,.12); border:none; color:#fff; cursor:pointer;
     font-size:24px; width:42px; height:42px; border-radius:50%; display:flex; align-items:center; justify-content:center;
   }
   /* .brand (üstteki Glowo logosu) kaldırıldı — kullanıcı isteği üzerine. */
@@ -672,7 +698,12 @@
   #cameraView, #liveView{ position:fixed; inset:0; background:#000; z-index:70; display:none; flex-direction:column; }
   #cameraView.show, #liveView.show{ display:flex; }
   #cameraPreview, #livePreview{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
-  .camera-top-bar, .live-top-bar{ position:relative; z-index:2; display:flex; align-items:center; justify-content:space-between; padding:16px; color:#fff; }
+  /* ÖNEMLİ: diğer tüm üst barlarda (bkz. --safe-top kullanan #topbar,
+     .chat-header, .story-viewer-head vb.) olduğu gibi çentik/Dynamic
+     Island/durum çubuğu payı burada da eklenmezse, kamera/canlı yayın
+     ekranındaki geri ve kamera değiştir butonları o bölgenin altında kalıp
+     dokunuşa tepki vermiyordu ("geri tuşu tıklanmıyor" şikayeti buydu). */
+  .camera-top-bar, .live-top-bar{ position:relative; z-index:2; display:flex; align-items:center; justify-content:space-between; padding:calc(16px + var(--safe-top)) 16px 16px; color:#fff; }
   .camera-top-bar button, .live-top-bar button{ background:rgba(0,0,0,.4); border:none; width:38px; height:38px; border-radius:50%; color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer;}
   #cameraTimer, #liveTimer{ font-weight:700; font-size:14px; background:rgba(0,0,0,.4); padding:5px 12px; border-radius:20px;}
   .camera-bottom-bar{ position:relative; z-index:2; margin-top:auto; display:flex; justify-content:center; padding-bottom:44px; }
@@ -2144,6 +2175,10 @@ function applyLanguage(){
   const settingsView = document.getElementById("settingsView");
   if(settingsView && settingsView.classList.contains("show")) renderSettings();
   applyOnboardingTexts();
+  // Sekme yazıları (Takip Ettiklerin/Öneriler/Arkadaşların Beğendi) burada
+  // değiştiği için #topbar'ın yüksekliği de değişmiş olabilir — "Hikayen"
+  // şeridinin "CANLI" rozetiyle çakışmaması için anında yeniden ölçülüyor.
+  applyTopbarHeight();
 }
 /* Onboarding ekranlarının (hoşgeldin / kayıt / giriş) statik metinlerini
    seçili dile göre günceller. Hem dil seçim ekranından hemen sonra, hem de
@@ -2844,6 +2879,19 @@ const feedEl = document.getElementById("feed");
    işletim sistemi "Dynamic Type"/erişilebilirlik yazı boyutunu
    değiştirdiğinde bile OTOMATİK yeniden hesaplanır — tek bir cihaza göre
    elle ayarlanmış sabit bir piksel değeri yerine. */
+// Dışarıdan (applyLanguage, finishOnboarding, ana sayfaya dönüş gibi) elle de
+// tetiklenebilsin diye modül seviyesinde bir değişkene atanıyor — aşağıdaki
+// IIFE onu gerçek "apply" fonksiyonuna bağlıyor. ResizeObserver TEK BAŞINA
+// bazı cihazlarda/WebView'lerde yetersiz kalıyordu: "Hikayen" şeridi ilk
+// açılışta "CANLI" rozetiyle çakışıp, sekmeler arası geçiş yapınca (ör.
+// profile/arkadaşlar/gelen kutusuna girip ana sayfaya dönünce) kendiliğinden
+// düzeliyordu — bu da #topbar'ın GERÇEK yüksekliğinin ilk ölçümde (dil
+// metinleri/yazı tipi henüz oturmadan) yanlış alındığını, ama tab-switch gibi
+// bir reflow'un onu düzelttiğini gösteriyordu. Çözüm: aynı ölçümü SADECE
+// ResizeObserver'a bırakmak yerine, metnin değiştiği (applyLanguage) ve ana
+// sayfanın (yeniden) gösterildiği (finishOnboarding, "home" sekmesine tıklama)
+// her an elle de tetikliyoruz.
+let applyTopbarHeight = function(){};
 (function syncTopbarHeight(){
   const topbarEl = document.getElementById("topbar");
   if(!topbarEl) return;
@@ -2851,6 +2899,7 @@ const feedEl = document.getElementById("feed");
     const h = topbarEl.offsetHeight;
     if(h > 0) document.documentElement.style.setProperty("--topbar-h", h + "px");
   };
+  applyTopbarHeight = apply;
   apply();
   if(typeof ResizeObserver !== "undefined"){
     new ResizeObserver(apply).observe(topbarEl);
@@ -3200,7 +3249,14 @@ function renderFeed(){
     .filter(p => {
       if(state.feedFilter === "foryou") return true;
       if(state.feedFilter === "friends") return p.uid !== myUid && (p.likedBy||[]).some(uid => followingSet.has(uid));
-      return p.following;
+      // "Takip Ettiklerin" (Following) sekmesi: p.following, takip butonu/rozeti
+      // mantığıyla PAYLAŞILAN ortak bir bayrak ve kullanıcının KENDİ
+      // gönderileri için de kasıtlı olarak true (bkz. post normalizasyonu:
+      // followingSet.has(p.uid) || p.uid===myUid) — bu diğer yerlerde (takip
+      // butonunu gizlemek için) doğru, ama burada kullanılırsa "takip
+      // ettiklerine tıklayınca kendi videolarımız çıkıyor" hatasına yol açar.
+      // Bu yüzden bu sekmede kendi gönderilerimiz ayrıca eleniyor.
+      return p.following && p.uid !== myUid;
     });
   if(list.length===0){
     feedEl.innerHTML = "";
@@ -4924,6 +4980,11 @@ document.querySelectorAll(".nav-btn[data-tab]").forEach(btn=>{
     document.querySelectorAll(".tab-panel").forEach(p=>p.classList.remove("active"));
     document.getElementById("tab-"+tab).classList.add("active");
     document.getElementById("topbar").style.display = tab==="home" ? "flex" : "none";
+    // #topbar "none"'dan "flex"e her dönüşte (ana sayfaya her dönüşte)
+    // yüksekliğini tekrar ölçüyoruz — "Hikayen" şeridinin "CANLI" rozetiyle
+    // çakışması bulgusu, tam olarak bu geçişin eksik olduğu ilk açılış
+    // anında görülüyordu.
+    if(tab==="home") applyTopbarHeight();
     if(tab==="friends") renderFriends();
     if(tab==="inbox"){ renderInbox(); markNotificationsRead(); }
     if(tab==="profile") renderProfile();
@@ -8228,6 +8289,12 @@ function finishOnboarding(){
     ob.classList.remove("show","hiding");
     document.querySelectorAll(".ob-step").forEach(s=>s.classList.remove("active"));
     startApp();
+    // Ana sayfa (ve #topbar) burada İLK KEZ gerçek anlamda görünür oluyor —
+    // "Hikayen" şeridinin "CANLI" rozetiyle çakışmaması için yüksekliği
+    // hemen ve bir sonraki kare çizildikten sonra tekrar ölçüyoruz (bazı
+    // cihazlarda ilk ölçüm, yazı tipleri/metinler tam oturmadan alınabiliyor).
+    applyTopbarHeight();
+    requestAnimationFrame(applyTopbarHeight);
   }, 480);
 }
 /* Real accounts now live in Firebase: each device/browser gets a stable
