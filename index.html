@@ -702,6 +702,17 @@
   #overlayTextLayer{ position:absolute; inset:0; top:4px; }
   .ov-text-chip{ position:absolute; transform:translate(-50%,-50%); font-weight:800; text-shadow:0 2px 6px rgba(0,0,0,.6); cursor:grab; padding:2px 4px; user-select:none; touch-action:none; }
   .ov-text-chip .ov-del{ position:absolute; top:-9px; right:-9px; width:16px; height:16px; border-radius:50%; background:#ff3b30; color:#fff; font-size:10px; line-height:16px; text-align:center; cursor:pointer; }
+
+  /* ---- Gönderi düzenleme: hız / filtre / kırpma kontrolleri (#postOverlay) ---- */
+  #postOverlay .sheet{ max-height:88vh; overflow-y:auto; }
+  .edit-section-label{ font-size:12.5px; color:var(--text-faint); margin:14px 0 6px; font-weight:600; display:flex; align-items:center; gap:6px; }
+  .chip-row{ display:flex; gap:8px; overflow-x:auto; padding-bottom:2px; }
+  .chip-btn{ flex-shrink:0; background:var(--panel-2); border:1px solid var(--border); color:var(--text); border-radius:20px; padding:7px 14px; font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; }
+  .chip-btn.active{ background:var(--grad); border-color:transparent; color:#fff; }
+  .trim-row{ padding:10px 4px 2px; }
+  .trim-track{ position:relative; height:28px; background:var(--panel-2); border-radius:8px; }
+  .trim-range{ position:absolute; top:0; bottom:0; background:rgba(139,92,246,.35); border-radius:8px; }
+  .trim-handle{ position:absolute; top:-4px; width:14px; height:36px; border-radius:6px; background:#8b5cf6; cursor:ew-resize; touch-action:none; box-shadow:0 1px 4px rgba(0,0,0,.4); }
   #textEditorRow{ display:flex; align-items:center; gap:8px; margin-top:8px; flex-wrap:wrap; }
   #overlayTextInput{ flex:1; min-width:100px; background:var(--panel-2); border:1px solid var(--border); border-radius:9px; padding:8px 10px; color:var(--text); font-size:13.5px; outline:none;}
   #colorSwatches{ display:flex; gap:5px; }
@@ -1397,6 +1408,34 @@
         <div id="colorSwatches"></div>
         <button class="btn-primary" id="addTextConfirm">Ekle</button>
       </div>
+
+      <div class="edit-section-label">Hız</div>
+      <div class="chip-row" id="speedChips">
+        <button type="button" class="chip-btn" data-speed="0.5">0.5x</button>
+        <button type="button" class="chip-btn active" data-speed="1">1x</button>
+        <button type="button" class="chip-btn" data-speed="1.5">1.5x</button>
+        <button type="button" class="chip-btn" data-speed="2">2x</button>
+      </div>
+
+      <div class="edit-section-label">Filtre</div>
+      <div class="chip-row" id="filterChips">
+        <button type="button" class="chip-btn active" data-filter="none">Normal</button>
+        <button type="button" class="chip-btn" data-filter="vivid">Canlı</button>
+        <button type="button" class="chip-btn" data-filter="bw">S/B</button>
+        <button type="button" class="chip-btn" data-filter="sepia">Sepya</button>
+        <button type="button" class="chip-btn" data-filter="cool">Soğuk</button>
+        <button type="button" class="chip-btn" data-filter="warm">Sıcak</button>
+      </div>
+
+      <div class="edit-section-label">Kırp <span id="trimTimesLbl" style="color:var(--text-faint);font-weight:500;"></span></div>
+      <div class="trim-row">
+        <div class="trim-track" id="trimTrack">
+          <div class="trim-range" id="trimRange"></div>
+          <div class="trim-handle" id="trimHandleL"></div>
+          <div class="trim-handle" id="trimHandleR"></div>
+        </div>
+      </div>
+
       <div class="field-label">Açıklama</div>
       <textarea class="field-input" id="captionInput" placeholder="Bir açıklama yaz... #hashtag"></textarea>
       <div class="modal-btns">
@@ -2319,7 +2358,7 @@ function normalizePost(id, p){
     likes: p.likes||0, likedBy: p.likedBy||[], liked: (p.likedBy||[]).includes(myUid),
     shares: p.shares||0, comments: p.comments||[], saved:false,
     videoURL: p.videoURL||null, founderPost: !!p.founderPost,
-    textOverlays: p.textOverlays||[], following: followingSet.has(p.uid) || p.uid===myUid,
+    textOverlays: p.textOverlays||[], textBaked: !!p.textBaked, following: followingSet.has(p.uid) || p.uid===myUid,
     createdAt: p.createdAt||null
   };
 }
@@ -3085,7 +3124,11 @@ function postNode(p){
     // tuşla açmaya gerek kalmadı. Videoya tek dokununca yine de
     // duraklat/oynat çalışmaya devam ediyor (bkz. vid.addEventListener("click", ...)).
   }
-  if(p.textOverlays && p.textOverlays.length){
+  // textBaked:true demek, bu videonun üzerine eklenen yazı(lar) ffmpeg ile
+  // GERÇEK piksellere işlenmiş demek (yeni düzenleme akışı) — böyle bir
+  // videoda ayrıca eski DOM katmanını da göstermek yazıyı ikiye katlardı,
+  // bu yüzden sadece textBaked OLMAYAN (eski) gönderilerde bu katmanı ekliyoruz.
+  if(p.textOverlays && p.textOverlays.length && !p.textBaked){
     const layer = document.createElement("div");
     layer.className = "post-text-layer";
     layer.innerHTML = p.textOverlays.map(t=>
@@ -3653,6 +3696,173 @@ async function downloadVideo(p){
     showDownloadProgress(false);
   }
 }
+
+/* ===================== PAYLAŞMADAN ÖNCE VİDEO DÜZENLEME (kırpma / hız /
+   filtre / metin) — indirirkenki filigran özelliğiyle AYNI ffmpeg.wasm
+   altyapısını (getFfmpeg/loadFfmpegLibs/b64ToUint8Array) kullanır, ama ayrı
+   bir işlem: burada video YÜKLENMEDEN ÖNCE, kullanıcının #postOverlay
+   ekranında seçtiği düzenlemeler gerçek dosyaya işleniyor. Hiçbir düzenleme
+   yapılmadıysa (varsayılan hız/filtre, tam süre, metin yok) ffmpeg hiç
+   çalıştırılmıyor — ham dosya olduğu gibi döndürülüyor. ===================== */
+
+// Bir metin katmanını, çıktı videosunun TAM boyutunda (vw x vh), doğru
+// konumda zaten çizilmiş şeffaf bir PNG'ye dönüştürür — böylece ffmpeg
+// tarafında ekstra bir x/y ortalama hesabı gerekmeden x=0:y=0 ile direkt
+// bindirilebilir (konum zaten pikselin kendisinde gömülü).
+function renderTextOverlayPngBytes(overlay, vw, vh, wrapWidth){
+  return new Promise(resolve=>{
+    try{
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, vw);
+      canvas.height = Math.max(1, vh);
+      const ctx = canvas.getContext("2d");
+      const scale = wrapWidth ? (vw / wrapWidth) : 1;
+      const fontPx = Math.max(10, Math.round((overlay.size||22) * scale));
+      ctx.font = `800 ${fontPx}px -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.shadowColor = "rgba(0,0,0,.6)";
+      ctx.shadowBlur = fontPx*0.25;
+      ctx.shadowOffsetY = fontPx*0.08;
+      ctx.fillStyle = overlay.color || "#ffffff";
+      const x = (Number(overlay.x)||0)/100 * vw;
+      const y = (Number(overlay.y)||0)/100 * vh;
+      ctx.fillText(String(overlay.text||""), x, y);
+      canvas.toBlob(blob=>{
+        if(!blob){ resolve(new Uint8Array(0)); return; }
+        blob.arrayBuffer().then(buf=> resolve(new Uint8Array(buf)));
+      }, "image/png");
+    }catch(e){ console.error("metin PNG oluşturulamadı", e); resolve(new Uint8Array(0)); }
+  });
+}
+
+// `file` ham (ham/kamera) video dosyası. Düzenleme gerekiyorsa yeni bir
+// File döndürür; hiç düzenleme yoksa AYNI `file` referansını (==) geri
+// verir — çağıran taraf bunu "hiçbir şey değişmedi" sinyali olarak kullanır.
+async function buildEditedVideoFile(file){
+  const needTrim = previewVideoDuration > 0 && (pendingTrimStart > 0.05 || pendingTrimEnd < previewVideoDuration - 0.05);
+  const needSpeed = pendingSpeed !== 1;
+  const needFilter = pendingFilterKey !== "none";
+  const texts = pendingTextOverlays.slice();
+  const needText = texts.length > 0;
+  if(!needTrim && !needSpeed && !needFilter && !needText) return file;
+
+  showDownloadProgress(true, "Video işleniyor...");
+  try{
+    const pv = document.getElementById("previewVideo");
+    const vw = pv.videoWidth || 720, vh = pv.videoHeight || 1280;
+    const wrapWidth = document.getElementById("previewWrap").clientWidth || 340;
+    const duration = previewVideoDuration || 0;
+
+    const ffmpeg = await getFfmpeg(({progress})=>{
+      const pct = Math.max(0, Math.min(100, Math.round(progress*100)));
+      showDownloadProgress(true, `Video işleniyor... %${pct}`);
+    });
+
+    const inputBytes = new Uint8Array(await file.arrayBuffer());
+    await ffmpeg.writeFile("edit_input.mp4", inputBytes);
+
+    const textFiles = [];
+    for(let i=0;i<texts.length;i++){
+      const pngBytes = await renderTextOverlayPngBytes(texts[i], vw, vh, wrapWidth);
+      const fname = `edit_txt${i}.png`;
+      await ffmpeg.writeFile(fname, pngBytes);
+      textFiles.push(fname);
+    }
+
+    const trimStart = needTrim ? pendingTrimStart : 0;
+    const trimEnd = needTrim ? pendingTrimEnd : (duration || 100000);
+
+    async function runExec(withAudioFilter){
+      const vParts = [];
+      let cur = "0:v";
+      let stageN = 0;
+      const nextLabel = ()=> "v"+(stageN++);
+      if(needTrim){
+        const lbl = nextLabel();
+        vParts.push(`[${cur}]trim=start=${trimStart.toFixed(3)}:end=${trimEnd.toFixed(3)},setpts=PTS-STARTPTS[${lbl}]`);
+        cur = lbl;
+      }
+      if(needSpeed){
+        const lbl = nextLabel();
+        vParts.push(`[${cur}]setpts=(1/${pendingSpeed})*PTS[${lbl}]`);
+        cur = lbl;
+      }
+      if(needFilter){
+        const lbl = nextLabel();
+        vParts.push(`[${cur}]${EDIT_FILTER_FFMPEG[pendingFilterKey]}[${lbl}]`);
+        cur = lbl;
+      }
+      textFiles.forEach((fname, idx)=>{
+        const inputIdx = idx + 1; // 0 = ana video girişi, 1.. = metin PNG girişleri
+        const isLast = idx === textFiles.length - 1;
+        const outLbl = isLast ? "outv" : nextLabel();
+        vParts.push(`[${cur}][${inputIdx}:v]overlay=x=0:y=0[${outLbl}]`);
+        cur = outLbl;
+      });
+      if(!textFiles.length && cur !== "0:v"){
+        const lastIdx = vParts.length - 1;
+        vParts[lastIdx] = vParts[lastIdx].replace(new RegExp(`\\[${cur}\\]$`), "[outv]");
+      } else if(!textFiles.length){
+        vParts.push("[0:v]copy[outv]");
+      }
+
+      const aParts = [];
+      const needAudioChain = withAudioFilter && (needTrim || needSpeed);
+      if(needAudioChain){
+        let acur = "0:a";
+        if(needTrim){
+          aParts.push(`[${acur}]atrim=start=${trimStart.toFixed(3)}:end=${trimEnd.toFixed(3)},asetpts=PTS-STARTPTS[a0]`);
+          acur = "a0";
+        }
+        if(needSpeed){
+          aParts.push(`[${acur}]atempo=${pendingSpeed}[outa]`);
+        } else {
+          aParts[aParts.length-1] = aParts[aParts.length-1].replace("[a0]","[outa]");
+        }
+      }
+
+      const filterComplex = [...vParts, ...aParts].join(";");
+      const args = ["-i","edit_input.mp4"];
+      textFiles.forEach(fname=> args.push("-i", fname));
+      args.push("-filter_complex", filterComplex, "-map","[outv]");
+      if(needAudioChain){
+        args.push("-map","[outa]","-c:a","aac","-b:a","128k");
+      } else {
+        args.push("-map","0:a?","-c:a","copy");
+      }
+      args.push("-c:v","libx264","-preset","ultrafast","-crf","23","-movflags","+faststart","edit_output.mp4");
+      await ffmpeg.exec(args);
+      // ÖNEMLİ: girişte ses akışı YOKKEN [0:a] filtresi kullanan bir
+      // filter_complex, ffmpeg.exec() içinde HER ZAMAN hata fırlatmıyor —
+      // bazı durumlarda sessizce "tamamlanıp" çıktı dosyasını hiç
+      // üretmeden dönebiliyor. Bu yüzden çıktının GERÇEKTEN var olduğunu
+      // readFile ile BURADA, aynı deneme/try bloğunun içinde doğruluyoruz;
+      // aksi halde ses filtresi başarısız olduğunda otomatik geri dönüş
+      // (sessiz/kopya ses ile tekrar deneme) hiç devreye girmezdi.
+      return await ffmpeg.readFile("edit_output.mp4");
+    }
+
+    let outData;
+    try{
+      outData = await runExec(true);
+    }catch(e1){
+      console.error("düzenleme (ses filtresiyle) başarısız, sesi kopyalayarak tekrar deneniyor", e1);
+      try{ await ffmpeg.deleteFile("edit_output.mp4"); }catch(_e){}
+      outData = await runExec(false);
+    }
+
+    try{ await ffmpeg.deleteFile("edit_input.mp4"); }catch(_e){}
+    try{ await ffmpeg.deleteFile("edit_output.mp4"); }catch(_e){}
+    for(const fname of textFiles){ try{ await ffmpeg.deleteFile(fname); }catch(_e){} }
+
+    const blob = new Blob([outData.buffer], {type:"video/mp4"});
+    return new File([blob], "glowo_edited.mp4", {type:"video/mp4"});
+  } finally {
+    showDownloadProgress(false);
+  }
+}
+
 function onPostActionClick(e){
   const btn = e.target.closest("[data-act]");
   if(!btn) return;
@@ -5989,6 +6199,122 @@ document.getElementById("saveEdit").addEventListener("click", async ()=>{
 let pendingVideoURL = null;
 let pendingVideoFile = null;
 let pendingTextOverlays = [];
+/* ---- Hız / Filtre / Kırpma düzenleme durumu (gönderi paylaşma öncesi) ---- */
+let pendingSpeed = 1;
+let pendingFilterKey = "none";
+let pendingTrimStart = 0;
+let pendingTrimEnd = 0;
+let previewVideoDuration = 0;
+const EDIT_FILTER_CSS = {
+  none: "", vivid: "saturate(1.4) contrast(1.08)", bw: "grayscale(1)",
+  sepia: "sepia(.85)", cool: "hue-rotate(-12deg) saturate(1.05) brightness(1.02)",
+  warm: "hue-rotate(12deg) saturate(1.1) brightness(1.03) sepia(.15)"
+};
+// ffmpeg'e verilecek gerçek video filtresi (yukarıdaki CSS önizlemesiyle
+// görsel olarak yakın eşleşsin diye elle ayarlandı — birebir aynı olmaları
+// gerekmiyor, sadece önizleme ile paylaşılan sonucun BENZER görünmesi yeterli).
+const EDIT_FILTER_FFMPEG = {
+  none: null,
+  vivid: "eq=saturation=1.4:contrast=1.08",
+  bw: "hue=s=0",
+  sepia: "colorchannelmixer=.393:.769:.189:0:.349:.686:.168:0:.272:.534:.131:0",
+  cool: "colorbalance=rs=-0.08:gs=-0.03:bs=0.12:rm=-0.08:gm=-0.03:bm=0.12:rh=-0.08:gh=-0.03:bh=0.12,eq=saturation=1.05",
+  warm: "colorbalance=rs=0.12:gs=0.04:bs=-0.08:rm=0.12:gm=0.04:bm=-0.08:rh=0.12:gh=0.04:bh=-0.08,eq=saturation=1.08"
+};
+function resetEditState(){
+  pendingSpeed = 1;
+  pendingFilterKey = "none";
+  pendingTrimStart = 0;
+  pendingTrimEnd = 0;
+  previewVideoDuration = 0;
+  document.querySelectorAll("#speedChips .chip-btn").forEach(b=> b.classList.toggle("active", b.dataset.speed==="1"));
+  document.querySelectorAll("#filterChips .chip-btn").forEach(b=> b.classList.toggle("active", b.dataset.filter==="none"));
+  const pv = document.getElementById("previewVideo");
+  pv.style.filter = "";
+  pv.playbackRate = 1;
+  document.getElementById("trimHandleL").style.left = "0%";
+  document.getElementById("trimHandleR").style.left = "100%";
+  document.getElementById("trimRange").style.left = "0%";
+  document.getElementById("trimRange").style.right = "0%";
+  document.getElementById("trimTimesLbl").textContent = "";
+}
+document.querySelectorAll("#speedChips .chip-btn").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    pendingSpeed = Number(btn.dataset.speed);
+    document.querySelectorAll("#speedChips .chip-btn").forEach(b=> b.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("previewVideo").playbackRate = pendingSpeed;
+  });
+});
+document.querySelectorAll("#filterChips .chip-btn").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    pendingFilterKey = btn.dataset.filter;
+    document.querySelectorAll("#filterChips .chip-btn").forEach(b=> b.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("previewVideo").style.filter = EDIT_FILTER_CSS[pendingFilterKey] || "";
+  });
+});
+function updateTrimLabelsAndUI(){
+  const pct1 = previewVideoDuration ? (pendingTrimStart/previewVideoDuration)*100 : 0;
+  const pct2 = previewVideoDuration ? (pendingTrimEnd/previewVideoDuration)*100 : 100;
+  document.getElementById("trimHandleL").style.left = pct1 + "%";
+  document.getElementById("trimHandleR").style.left = pct2 + "%";
+  document.getElementById("trimRange").style.left = pct1 + "%";
+  document.getElementById("trimRange").style.right = (100-pct2) + "%";
+  document.getElementById("trimTimesLbl").textContent =
+    previewVideoDuration ? `${fmtTimer(Math.round(pendingTrimStart))} – ${fmtTimer(Math.round(pendingTrimEnd))}` : "";
+}
+document.getElementById("previewVideo").addEventListener("loadedmetadata", ()=>{
+  const pv = document.getElementById("previewVideo");
+  previewVideoDuration = pv.duration && isFinite(pv.duration) ? pv.duration : 0;
+  pendingTrimStart = 0;
+  pendingTrimEnd = previewVideoDuration;
+  updateTrimLabelsAndUI();
+});
+document.getElementById("previewVideo").addEventListener("timeupdate", ()=>{
+  const pv = document.getElementById("previewVideo");
+  if(!previewVideoDuration) return;
+  // Önizlemede sadece seçilen (kırpılmış) aralık oynasın diye sınırın dışına
+  // çıkınca başa (trim başlangıcına) sarıyoruz.
+  if(pv.currentTime < pendingTrimStart - 0.15 || pv.currentTime > pendingTrimEnd){
+    pv.currentTime = pendingTrimStart;
+  }
+});
+(function setupTrimDrag(){
+  const track = document.getElementById("trimTrack");
+  const handleL = document.getElementById("trimHandleL");
+  const handleR = document.getElementById("trimHandleR");
+  function pctFromEvent(ev){
+    const rect = track.getBoundingClientRect();
+    return Math.max(0, Math.min(100, ((ev.clientX - rect.left) / rect.width) * 100));
+  }
+  function wireHandle(handle, isLeft){
+    handle.addEventListener("pointerdown", (e)=>{
+      handle.setPointerCapture(e.pointerId);
+      const move = (ev)=>{
+        if(!previewVideoDuration) return;
+        const pct = pctFromEvent(ev);
+        const t = (pct/100) * previewVideoDuration;
+        const MIN_GAP = 0.4; // en az 0.4sn kalsın diye
+        if(isLeft){
+          pendingTrimStart = Math.max(0, Math.min(t, pendingTrimEnd - MIN_GAP));
+        } else {
+          pendingTrimEnd = Math.min(previewVideoDuration, Math.max(t, pendingTrimStart + MIN_GAP));
+        }
+        updateTrimLabelsAndUI();
+        document.getElementById("previewVideo").currentTime = pendingTrimStart;
+      };
+      const up = ()=>{
+        handle.removeEventListener("pointermove", move);
+        handle.removeEventListener("pointerup", up);
+      };
+      handle.addEventListener("pointermove", move);
+      handle.addEventListener("pointerup", up);
+    });
+  }
+  wireHandle(handleL, true);
+  wireHandle(handleR, false);
+})();
 const OV_COLORS = ["#ffffff","#000000","#ec4899","#8b5cf6","#22d3ee","#facc15"];
 let ovSelectedColor = OV_COLORS[0];
 document.getElementById("colorSwatches").innerHTML = OV_COLORS.map((c,i)=>
@@ -6056,6 +6382,7 @@ function clearTextOverlays(){
   document.getElementById("overlayTextLayer").innerHTML = "";
   document.getElementById("textEditorRow").style.display = "none";
   document.getElementById("overlayTextInput").value = "";
+  resetEditState();
 }
 document.getElementById("plusBtn").addEventListener("click", ()=> document.getElementById("uploadOverlay").classList.add("show"));
 document.getElementById("cancelUpload").addEventListener("click", ()=> document.getElementById("uploadOverlay").classList.remove("show"));
@@ -6124,14 +6451,36 @@ document.getElementById("submitPost").addEventListener("click", async ()=>{
 
   submitBtn.disabled = true;
   const originalLabel = submitBtn.textContent;
-  submitBtn.textContent = "Yükleniyor...";
   try{
+    // Kırpma/hız/filtre/metin düzenlemelerinden biri seçildiyse, YÜKLEMEDEN
+    // ÖNCE ffmpeg.wasm ile gerçek dosyaya işleniyor (bkz. buildEditedVideoFile).
+    // Hiçbir düzenleme yoksa ham dosya anında geri döner, ffmpeg hiç çalışmaz.
+    // Düzenleme BAŞARISIZ olursa (cihaz zayıf, bellek yetersiz vb.) kullanıcı
+    // asla paylaşımda tıkanıp kalmasın diye ham/düzenlenmemiş video ile
+    // paylaşıma devam ediyoruz — tıpkı indirme/filigran özelliğindeki gibi.
+    let fileToUpload = fileToSave;
+    let textBaked = false;
+    try{
+      submitBtn.textContent = "Düzenleniyor...";
+      const edited = await buildEditedVideoFile(fileToSave);
+      if(edited !== fileToSave){
+        fileToUpload = edited;
+        textBaked = textOverlays.length > 0;
+      }
+    }catch(editErr){
+      console.error("video düzenleme başarısız, ham video ile paylaşılıyor", editErr);
+      toast("Düzenleme uygulanamadı, video düzenlenmeden paylaşılıyor");
+      fileToUpload = fileToSave;
+      textBaked = false;
+    }
+
     // Video dosyası Azure Blob Storage'a yükleniyor (bkz. "AZURE BLOB
     // STORAGE" bloğu yukarıda — Cloudinary hesabı kullanım limitini aşıp
     // devre dışı bırakıldığı için buraya taşındı). 2 dakika içinde bitmezse
     // otomatik iptal edilip hata mesajı gösteriliyor, buton tekrar
     // tıklanabilir hale geliyor (uploadFileToAzure kendi içinde halleder).
-    const videoURL = await uploadFileToAzure(fileToSave, "mp4", 120000);
+    submitBtn.textContent = "Yükleniyor...";
+    const videoURL = await uploadFileToAzure(fileToUpload, "mp4", 120000);
 
     await db.collection("posts").add({
       uid: myUid,
@@ -6146,6 +6495,7 @@ document.getElementById("submitPost").addEventListener("click", async ()=>{
       videoURL,
       founderPost: state.profile.isFounder,
       textOverlays,
+      textBaked,
       createdAt: FieldValue.serverTimestamp()
     });
 
